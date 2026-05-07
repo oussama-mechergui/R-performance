@@ -1,0 +1,131 @@
+<div class="seances-container">
+  <!-- Header -->
+  <div class="header">
+    <button class="back-btn" (click)="goBack()" title="Retour au profil">
+      ←
+    </button>
+    <h1 class="page-title">Mes Séances d'Entraînement</h1>
+    <button class="refresh-btn" (click)="refreshSeances()" title="Actualiser">
+      ↻
+    </button>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters-bar">
+    <div class="filter-group">
+      <label for="filterType">Type de séance :</label>
+      <select id="filterType" [(ngModel)]="filterType" (change)="onFilterChange()" class="filter-select">
+        <option value="ALL">Tous les types</option>
+        <option *ngFor="let type of seanceTypes" [value]="type">{{ type }}</option>
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label for="filterStatus">Statut :</label>
+      <select id="filterStatus" [(ngModel)]="filterStatus" (change)="onFilterChange()" class="filter-select">
+        <option value="ALL">Toutes</option>
+        <option value="COMPLETED">Terminées</option>
+        <option value="PENDING">À venir</option>
+      </select>
+    </div>
+
+    <div class="stats-badge" *ngIf="!loading">
+      {{ filteredSeances.length }} séance{{ filteredSeances.length !== 1 ? 's' : '' }}
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="loading-spinner">
+    <div class="spinner"></div>
+    <p>Chargement de vos séances...</p>
+  </div>
+
+  <!-- Empty state -->
+  <div *ngIf="!loading && filteredSeances.length === 0" class="empty-state">
+    <div class="empty-icon">📅</div>
+    <h3>Aucune séance trouvée</h3>
+    <p *ngIf="seances.length === 0">
+      Vous n'avez pas encore de séances d'entraînement.
+    </p>
+    <p *ngIf="seances.length > 0 && filteredSeances.length === 0">
+      Aucune séance ne correspond aux filtres sélectionnés.
+    </p>
+  </div>
+
+  <!-- Seances grid -->
+  <div *ngIf="!loading && filteredSeances.length > 0" class="seances-grid">
+    <div *ngFor="let seance of filteredSeances" 
+         class="seance-card" 
+         [class.completed]="seance.completed">
+      
+      <!-- Completed badge overlay -->
+      <div class="completed-badge" *ngIf="seance.completed">✓</div>
+      
+      <!-- Status badge (alternative) -->
+      <div class="status-badge" [class.completed]="seance.completed" *ngIf="!seance.completed">
+        À venir
+      </div>
+
+      <!-- Card header -->
+      <div class="seance-header">
+        <h3 class="seance-title">{{ seance.titre }}</h3>
+        <span class="seance-type">{{ seance.typeSeance }}</span>
+      </div>
+
+      <!-- Date and time section -->
+      <div class="seance-datetime">
+        <div class="datetime-item">
+          <span class="icon">📅</span>
+          <span>{{ formatDate(seance.date) }}</span>
+        </div>
+        <div class="datetime-item" *ngIf="seance.heure">
+          <span class="icon">⏰</span>
+          <span>{{ formatTime(seance.heure) }}</span>
+        </div>
+      </div>
+
+      <!-- Details grid -->
+      <div class="details-grid">
+        <div class="detail-item">
+          <span class="label">Durée</span>
+          <span class="value">{{ seance.duree }} min</span>
+        </div>
+        <div class="detail-item">
+          <span class="label">Intensité</span>
+          <span class="value" [style.color]="getIntensityColor(seance.intensite)">
+            {{ getIntensityLabel(seance.intensite) }} ({{ seance.intensite }}%)
+          </span>
+        </div>
+      </div>
+
+      <!-- Exercises section -->
+      <div class="exercises-section" *ngIf="seance.exercices && seance.exercices.length > 0">
+        <div class="section-label">
+          <span class="icon">💪</span>
+          <span>Exercices</span>
+        </div>
+        <div class="exercises-list">
+          {{ getExercisesString(seance.exercices) }}
+        </div>
+      </div>
+
+      <!-- Notes section -->
+      <div class="notes-section" *ngIf="seance.notes">
+        <div class="section-label">
+          <span class="icon">📝</span>
+          <span>Notes</span>
+        </div>
+        <p class="notes-text">{{ seance.notes }}</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Notification -->
+<div class="message-container" *ngIf="message.text">
+  <div class="message" [class.success]="message.type === 'success'" 
+                     [class.error]="message.type === 'error'"
+                     [class.info]="message.type === 'info'">
+    {{ message.text }}
+  </div>
+</div>

@@ -1,0 +1,131 @@
+<!-- conseils-athlete.component.html -->
+<div class="conseils-container">
+  <!-- Header -->
+  <div class="conseils-header">
+    <h1>
+      <i class="bi bi-lightbulb"></i>
+      Mes Conseils Personnalisés
+    </h1>
+    <p class="subtitle">Recommandations basées sur vos analyses IA</p>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="isLoading" class="loading-container">
+    <div class="spinner"></div>
+    <p>Chargement de vos conseils...</p>
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="error && !isLoading" class="error-container">
+    <div class="error-icon">⚠️</div>
+    <h3>Erreur</h3>
+    <p>{{ error }}</p>
+    <button class="btn-primary" (click)="refresh()">Réessayer</button>
+  </div>
+
+  <!-- Content -->
+  <div *ngIf="!isLoading && !error" class="conseils-content">
+    
+    <!-- Filtres -->
+    <div class="filter-container">
+      <div class="filter-section">
+        <label class="filter-label">⚡ Présélections :</label>
+        <div class="filter-buttons">
+          <button 
+            *ngFor="let option of periodOptions" 
+            class="filter-btn" 
+            [class.active]="selectedPreset === option.value && !isCustomRangeActive"
+            (click)="setPresetFilter(option.value)">
+            {{ option.label }}
+          </button>
+        </div>
+      </div>
+      
+      <div class="filter-divider"></div>
+      
+      <div class="filter-section">
+        <label class="filter-label">📅 Plage personnalisée :</label>
+        <div class="date-range-container">
+          <div class="date-input-group">
+            <span class="date-icon">📅</span>
+            <input 
+              type="date" 
+              class="date-input" 
+              [(ngModel)]="customStartDate"
+              (change)="applyCustomDateRange()"
+              placeholder="Date début">
+          </div>
+          <span class="date-separator">→</span>
+          <div class="date-input-group">
+            <span class="date-icon">📅</span>
+            <input 
+              type="date" 
+              class="date-input" 
+              [(ngModel)]="customEndDate"
+              (change)="applyCustomDateRange()"
+              placeholder="Date fin">
+          </div>
+          <button class="clear-date-btn" *ngIf="customStartDate || customEndDate" (click)="clearCustomDateRange()">
+            ✕ Effacer
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Info période active -->
+    <div class="date-range-info" *ngIf="customStartDate || customEndDate || selectedPreset !== 'all'">
+      <span class="info-badge">
+        📅 Période active: {{ getDateRangeLabel() }}
+      </span>
+    </div>
+
+    <!-- Nombre de conseils -->
+    <div class="stats-badge">
+      <span class="badge-count">
+        {{ filteredConseils.length }} conseil(s) trouvé(s)
+      </span>
+    </div>
+
+    <!-- Liste des conseils -->
+    <div *ngIf="filteredConseils.length === 0" class="empty-state">
+      <div class="empty-icon">💡</div>
+      <p>Aucun conseil disponible pour la période sélectionnée</p>
+      <p *ngIf="conseils.length > 0" class="empty-hint">
+        Il y a {{ conseils.length }} conseil(s) hors de cette période.
+      </p>
+      <p *ngIf="conseils.length === 0" class="empty-hint">
+        L'analyse IA générera des conseils personnalisés après l'import de vos données.
+      </p>
+    </div>
+
+    <div class="conseils-list" *ngIf="filteredConseils.length > 0">
+      <div *ngFor="let conseil of filteredConseils" class="conseil-card" [ngClass]="getPriorityClass(conseil.list[2])">
+        <div class="conseil-priority">
+          <span [class]="'priority-badge ' + getPriorityClass(conseil.list[2])">
+            {{ conseil.list[2] || 'Moyenne' }}
+          </span>
+        </div>
+        <div class="conseil-content">
+          <div class="conseil-categorie">
+            <i class="bi" [ngClass]="{
+              'bi-egg-fried': conseil.list[0] === 'Nutrition',
+              'bi-shield-shaded': conseil.list[0] === 'Prévention',
+              'bi-moon-stars': conseil.list[0] === 'Récupération',
+              'bi-heart-pulse': conseil.list[0] === 'Aérobie',
+              'bi-lightning-charge': conseil.list[0] === 'Endurance',
+              'bi-activity': true
+            }"></i>
+            {{ conseil.list[0] || 'Général' }}
+          </div>
+          <div class="conseil-text">
+            {{ conseil.list[1] }}
+          </div>
+          <div class="conseil-date">
+            <i class="bi bi-calendar3"></i>
+            <span>{{ formatDateTime(conseil.dateConseil) || 'Date non spécifiée' }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

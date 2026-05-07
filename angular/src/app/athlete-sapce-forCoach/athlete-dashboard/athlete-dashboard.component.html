@@ -1,0 +1,603 @@
+<!-- athlete-dashboard.component.html -->
+<div class="athlete-dashboard-container">
+  <!-- Loading State -->
+  <div *ngIf="isLoading" class="loading-container">
+    <div class="spinner"></div>
+    <p>Chargement du dashboard...</p>
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="error && !isLoading" class="error-container">
+    <div class="error-icon">⚠️</div>
+    <h3>Erreur</h3>
+    <p>{{ error }}</p>
+    <button class="btn-primary" (click)="loadAthleteDashboard()">Réessayer</button>
+    <button class="btn-secondary" (click)="goBack()">Retour</button>
+  </div>
+
+  <!-- Dashboard Content -->
+  <div *ngIf="!isLoading && !error" class="dashboard-content">
+    <!-- Header -->
+    <div class="dashboard-header">
+      <button class="back-btn" (click)="goBack()">
+        ← Retour
+      </button>
+      <div class="athlete-info">
+        <h1>{{ athleteName }}</h1>
+        <div class="athlete-badges">
+          <span class="badge specialty-badge">
+            {{ athleteSpecialty || 'Non spécifié' }}
+          </span>
+          <span class="badge sport-badge" *ngIf="currentSportConfig">
+            {{ currentSportConfig.name }}
+          </span>
+          <span class="badge age-badge" *ngIf="dashboard?.age">
+            {{ dashboard?.age }} ans
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="dashboard-tabs">
+      <button 
+        [class.active]="displayMode === 'dashboard'"
+        (click)="setDisplayMode('dashboard')">
+        📊 Dashboard
+      </button>
+      <button 
+        [class.active]="displayMode === 'mesures'"
+        (click)="setDisplayMode('mesures')">
+        📏 Mesures
+      </button>
+      <button 
+        [class.active]="displayMode === 'performances'"
+        (click)="setDisplayMode('performances')">
+        ⚡ Performances
+      </button>
+      <button 
+        [class.active]="displayMode === 'conseils'"
+        (click)="setDisplayMode('conseils')">
+        💡 Conseils
+      </button>
+    </div>
+
+    <!-- DASHBOARD VIEW -->
+    <div *ngIf="displayMode === 'dashboard'" class="dashboard-view">
+      <!-- Stats Cards -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon">📏</div>
+          <div class="stat-info">
+            <span class="stat-value">{{ stats.totalMesures }}</span>
+            <span class="stat-label">Mesures</span>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">⚡</div>
+          <div class="stat-info">
+            <span class="stat-value">{{ stats.totalPerformances }}</span>
+            <span class="stat-label">Performances</span>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">💡</div>
+          <div class="stat-info">
+            <span class="stat-value">{{ stats.totalConseils }}</span>
+            <span class="stat-label">Conseils</span>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">📊</div>
+          <div class="stat-info">
+            <span class="stat-value">{{ stats.avgIMC | number:'1.1-1' }}</span>
+            <span class="stat-label">IMC Moyen</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Latest Info Cards -->
+      <div class="latest-info-grid">
+        <!-- Latest Measure -->
+        <div class="info-card" *ngIf="latestMeasure">
+          <div class="card-header">
+            <h3>📏 Dernière mesure</h3>
+            <span class="date">{{ formatDate(latestMeasure.dateMesure) }}</span>
+          </div>
+          <div class="card-body">
+            <div class="measure-item" *ngIf="latestMeasure.poids">
+              <span class="label">Poids:</span>
+              <span class="value">{{ latestMeasure.poids }} kg</span>
+            </div>
+            <div class="measure-item" *ngIf="latestMeasure.taille">
+              <span class="label">Taille:</span>
+              <span class="value">{{ latestMeasure.taille }} m</span>
+            </div>
+            <div class="measure-item" *ngIf="latestMeasure.imc">
+              <span class="label">IMC:</span>
+              <span class="value">{{ latestMeasure.imc }}</span>
+            </div>
+            <div class="measure-item" *ngIf="latestMeasure.pourcentageMG">
+              <span class="label">% MG:</span>
+              <span class="value">{{ latestMeasure.pourcentageMG }}%</span>
+            </div>
+            <div class="measure-item" *ngIf="latestMeasure.donneesSpecifiques?.valeur_athlete">
+              <span class="label">Valeur Athlète:</span>
+              <span class="value">{{ getLatestValeurAthleteValue() }}/100</span>
+            </div>
+            <div class="measure-item" *ngIf="latestMeasure.donneesSpecifiques?.pourcentage_blessure">
+              <span class="label">Risque Blessure:</span>
+              <span class="value" [ngClass]="getBlessureClass(getLatestBlessureValue())">
+                {{ getLatestBlessureValue() }}%
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Latest Performance -->
+        <div class="info-card" *ngIf="latestPerformance">
+          <div class="card-header">
+            <h3>⚡ Dernière performance</h3>
+            <span class="date">{{ formatDate(latestPerformance.date) }}</span>
+          </div>
+          <div class="card-body">
+            <div class="performance-item" *ngIf="latestPerformance.vitesse">
+              <span class="label">Vitesse:</span>
+              <span class="value">{{ latestPerformance.vitesse }} km/h</span>
+            </div>
+            <div class="performance-item" *ngIf="latestPerformance.endurance">
+              <span class="label">Endurance:</span>
+              <span class="value">{{ latestPerformance.endurance }}</span>
+            </div>
+            <div class="performance-item" *ngIf="latestPerformance.force">
+              <span class="label">Force:</span>
+              <span class="value">{{ latestPerformance.force }}</span>
+            </div>
+            <ng-container *ngIf="latestPerformance.indicateursSpecifiques">
+              <div class="performance-item" *ngIf="latestPerformance.indicateursSpecifiques.vma">
+                <span class="label">VMA:</span>
+                <span class="value">{{ latestPerformance.indicateursSpecifiques.vma }} km/h</span>
+              </div>
+              <div class="performance-item" *ngIf="latestPerformance.indicateursSpecifiques.vo2max">
+                <span class="label">VO2max:</span>
+                <span class="value">{{ latestPerformance.indicateursSpecifiques.vo2max }} ml/kg/min</span>
+              </div>
+            </ng-container>
+          </div>
+        </div>
+      </div>
+
+      <!-- Period Filter with Calendar -->
+      <div class="period-filter-container">
+        <div class="filter-section">
+          <label class="filter-label">⚡ Présélections :</label>
+          <div class="filter-buttons">
+            <button 
+              *ngFor="let option of periodOptions" 
+              class="filter-btn" 
+              [class.active]="selectedPreset === option.value"
+              (click)="setPresetFilter(option.value)">
+              {{ option.label }}
+            </button>
+          </div>
+        </div>
+        
+        <div class="filter-divider"></div>
+        
+        <div class="filter-section">
+          <label class="filter-label">📅 Plage personnalisée :</label>
+          <div class="date-range-container">
+            <div class="date-input-group">
+              <span class="date-icon">📅</span>
+              <input 
+                type="date" 
+                class="date-input" 
+                [(ngModel)]="customStartDate"
+                (change)="applyCustomDateRange()"
+                placeholder="Date début">
+            </div>
+            <span class="date-separator">→</span>
+            <div class="date-input-group">
+              <span class="date-icon">📅</span>
+              <input 
+                type="date" 
+                class="date-input" 
+                [(ngModel)]="customEndDate"
+                (change)="applyCustomDateRange()"
+                placeholder="Date fin">
+            </div>
+            <button class="clear-date-btn" *ngIf="customStartDate || customEndDate" (click)="clearCustomDateRange()">
+              ✕ Effacer
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Date Range Info -->
+      <div class="date-range-info" *ngIf="customStartDate || customEndDate || selectedPreset !== 'all'">
+        <span class="info-badge">
+          📊 Période: {{ getDateRangeLabel() }}
+        </span>
+      </div>
+
+      <!-- MEDICAL CHARTS SECTION -->
+      <div class="chart-section" *ngIf="filteredMesures.length > 0">
+        <div class="section-header" (click)="toggleMedicalCharts()">
+          <div class="section-title">
+            <span class="section-icon">🏥</span>
+            <h2>Graphiques Médicaux</h2>
+          </div>
+          <button class="toggle-btn">
+            {{ showMedicalCharts ? '▼' : '▶' }}
+          </button>
+        </div>
+        
+        <div class="charts-grid" *ngIf="showMedicalCharts">
+          <div class="chart-card" *ngIf="hasImcData">
+            <canvas id="imcChart"></canvas>
+          </div>
+          <div class="chart-card" *ngIf="hasMgData">
+            <canvas id="mgChart"></canvas>
+          </div>
+          <div class="chart-card" *ngIf="hasBlessureData">
+            <canvas id="blessureChart"></canvas>
+          </div>
+        </div>
+        
+        <div class="no-charts-message" *ngIf="showMedicalCharts && !hasImcData && !hasMgData && !hasBlessureData">
+          <p>Aucune donnée médicale disponible pour la période sélectionnée</p>
+        </div>
+      </div>
+
+      <!-- SPORTS CHARTS SECTION -->
+      <div class="chart-section">
+        <div class="section-header" (click)="toggleSportsCharts()">
+          <div class="section-title">
+            <span class="section-icon">⚽</span>
+            <h2>Graphiques Sportifs</h2>
+          </div>
+          <button class="toggle-btn">
+            {{ showSportsCharts ? '▼' : '▶' }}
+          </button>
+        </div>
+        
+        <div class="charts-grid" *ngIf="showSportsCharts">
+          <div class="chart-card" *ngIf="hasVMAData">
+            <canvas id="vmaChart"></canvas>
+          </div>
+          <div class="chart-card" *ngIf="hasValeurAthleteData">
+            <canvas id="valeurAthleteChart"></canvas>
+          </div>
+          <div class="chart-card" *ngIf="hasVO2MaxData">
+            <canvas id="vo2maxChart"></canvas>
+          </div>
+        </div>
+        
+        <div class="no-charts-message" *ngIf="showSportsCharts && !hasVMAData && !hasValeurAthleteData && !hasVO2MaxData">
+          <p>Aucune donnée sportive disponible pour la période sélectionnée</p>
+        </div>
+      </div>
+
+      <!-- PLIS & MENSURATIONS CHARTS SECTION (for Natation and Football) -->
+      <div class="chart-section" *ngIf="(isSwimmingAthlete || isFootballAthlete) && (hasNonZeroPlisData || hasNonZeroMensurationsData)">
+        <div class="section-header" (click)="togglePlisMensurationsCharts()">
+          <div class="section-title">
+            <span class="section-icon" [innerHTML]="isSwimmingAthlete ? '🏊‍♂️' : '⚽'"></span>
+            <h2>Analyse Anthropométrique - Évolution des Plis & Mensurations</h2>
+          </div>
+          <button class="toggle-btn">
+            {{ showPlisMensurationsCharts ? '▼' : '▶' }}
+          </button>
+        </div>
+        
+        <div class="charts-grid" *ngIf="showPlisMensurationsCharts">
+          <div class="chart-card" *ngIf="hasNonZeroPlisData">
+            <canvas id="plisEvolutionChart"></canvas>
+            <div class="chart-note" style="margin-top: 12px; font-size: 11px; color: #64748b; text-align: center;">
+              📈 Évolution des plis cutanés dans le temps (mm)
+            </div>
+          </div>
+          <div class="chart-card" *ngIf="hasNonZeroMensurationsData">
+            <canvas id="mensurationsEvolutionChart"></canvas>
+            <div class="chart-note" style="margin-top: 12px; font-size: 11px; color: #64748b; text-align: center;">
+              📈 Évolution des mensurations dans le temps (cm)
+            </div>
+          </div>
+        </div>
+        
+        <div class="no-charts-message" *ngIf="showPlisMensurationsCharts && !hasNonZeroPlisData && !hasNonZeroMensurationsData">
+          <p>Données insuffisantes pour l'évolution des plis et mensurations</p>
+          <p>Au moins 2 mesures avec des valeurs non-nulles sont nécessaires pour afficher l'évolution.</p>
+        </div>
+      </div>
+
+      <!-- BASKETBALL CHARTS SECTION -->
+      <div class="chart-section" *ngIf="isBasketballAthlete && basketballMeasuresList.length > 0">
+        <div class="section-header" (click)="toggleBasketballCharts()">
+          <div class="section-title">
+            <span class="section-icon">🏀</span>
+            <h2>Analyse Basketball - Statistiques Avancées</h2>
+          </div>
+          <button class="toggle-btn">
+            {{ showBasketballCharts ? '▼' : '▶' }}
+          </button>
+        </div>
+        
+        <!-- Measure selector for fixed date -->
+        <div class="basketball-measure-selector" *ngIf="showBasketballCharts && basketballMeasuresList.length > 0" style="padding: 16px 24px 0 24px; border-bottom: 1px solid #e2e8f0;">
+          <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
+            <label style="font-weight: 600; color: #0f172a; display: flex; align-items: center; gap: 8px;">
+              📅 Sélectionner une date de mesure :
+            </label>
+            <select 
+              [(ngModel)]="basketballSelectedMeasureId"
+              (change)="onBasketballMeasureChange()"
+              style="padding: 10px 16px; border-radius: 12px; border: 1px solid #e2e8f0; background: #ffffff; font-size: 14px; min-width: 200px; cursor: pointer; outline: none; transition: all 0.2s ease;">
+              <option *ngFor="let measure of basketballMeasuresList" [value]="measure.idMesure">
+                {{ getBasketballMeasureLabel(measure) }}
+              </option>
+            </select>
+            <div class="info-badge" style="background: #e0f2fe; color: #0369a1;">
+              📊 {{ basketballMeasuresList.length }} mesure(s) disponible(s)
+            </div>
+          </div>
+        </div>
+        
+        <div class="charts-grid" *ngIf="showBasketballCharts">
+          <div class="chart-card" *ngIf="hasShootingData">
+            <canvas id="basketballShootingChart"></canvas>
+            <div class="chart-note" style="margin-top: 12px; font-size: 11px; color: #64748b; text-align: center;">
+              🎯 Pourcentages de réussite aux tirs
+            </div>
+          </div>
+          <div class="chart-card" *ngIf="hasAdvancedMetricsData">
+            <canvas id="basketballAdvancedMetricsChart"></canvas>
+            <div class="chart-note" style="margin-top: 12px; font-size: 11px; color: #64748b; text-align: center;">
+              📊 Métriques avancées (PER, Game Score, Efficiency...)
+            </div>
+          </div>
+          <div class="chart-card" *ngIf="hasPerGameStatsData">
+            <canvas id="basketballPerGameStatsChart"></canvas>
+            <div class="chart-note" style="margin-top: 12px; font-size: 11px; color: #64748b; text-align: center;">
+              📈 Statistiques par match (Radar Chart)
+            </div>
+          </div>
+        </div>
+        
+        <div class="no-charts-message" *ngIf="showBasketballCharts && !hasShootingData && !hasAdvancedMetricsData && !hasPerGameStatsData">
+          <p>Aucune donnée basketball avancée disponible pour la mesure sélectionnée</p>
+          <p>Sélectionnez une autre date ou importez des données via l'IA.</p>
+        </div>
+      </div>
+
+      <!-- No Data Message -->
+      <div *ngIf="filteredMesures.length === 0 && filteredPerformances.length === 0 && filteredConseils.length === 0" class="no-data-message">
+        <p>Aucune donnée disponible pour cet athlète.</p>
+        <p>Importez un fichier via l'IA pour générer des données.</p>
+      </div>
+    </div>
+
+    <!-- MESURES VIEW -->
+    <div *ngIf="displayMode === 'mesures'" class="mesures-view">
+      <div class="view-header">
+        <h2>📏 Historique des mesures</h2>
+      </div>
+      
+      <div *ngIf="mesures.length === 0" class="empty-state">
+        <p>Aucune mesure enregistrée</p>
+      </div>
+      
+      <div class="mesures-list" *ngIf="mesures.length > 0">
+        <div class="mesure-card" *ngFor="let mesure of mesures">
+          <div class="card-header">
+            <h3>Mesure du {{ formatDateTime(mesure.dateMesure) }}</h3>
+            <span class="type-badge">{{ mesure.typeMesure || 'Anthropométrique' }}</span>
+          </div>
+          <div class="card-body">
+            <div class="mesure-grid">
+              <div class="mesure-field" *ngIf="mesure.poids">
+                <span class="field-label">Poids:</span>
+                <span class="field-value">{{ mesure.poids }} kg</span>
+              </div>
+              <div class="mesure-field" *ngIf="mesure.taille">
+                <span class="field-label">Taille:</span>
+                <span class="field-value">{{ mesure.taille }} m</span>
+              </div>
+              <div class="mesure-field" *ngIf="mesure.imc">
+                <span class="field-label">IMC:</span>
+                <span class="field-value">{{ mesure.imc }}</span>
+              </div>
+              <div class="mesure-field" *ngIf="mesure.pourcentageMG">
+                <span class="field-label">% MG:</span>
+                <span class="field-value">{{ mesure.pourcentageMG }}%</span>
+              </div>
+            </div>
+            <div class="mesure-specifique" *ngIf="mesure.donneesSpecifiques">
+              <h4>Données spécifiques</h4>
+              <div class="specifique-content">
+                <div *ngIf="mesure.donneesSpecifiques['plis']">
+                  <strong>Plis:</strong> {{ mesure.donneesSpecifiques['plis'] }}
+                </div>
+                <div *ngIf="mesure.donneesSpecifiques['mensurations']">
+                  <strong>Mensurations:</strong> {{ mesure.donneesSpecifiques['mensurations'] }}
+                </div>
+                <div *ngIf="mesure.donneesSpecifiques['valeur_athlete']">
+                  <strong>Valeur Athlète:</strong> {{ mesure.donneesSpecifiques['valeur_athlete'] }}/100
+                </div>
+                <div *ngIf="mesure.donneesSpecifiques['pourcentage_blessure']">
+                  <strong>Risque Blessure:</strong> 
+                  <span [ngClass]="{
+                    'text-danger': mesure.donneesSpecifiques['pourcentage_blessure'] >= 60, 
+                    'text-warning': mesure.donneesSpecifiques['pourcentage_blessure'] >= 30 && mesure.donneesSpecifiques['pourcentage_blessure'] < 60
+                  }">
+                    {{ mesure.donneesSpecifiques['pourcentage_blessure'] }}%
+                  </span>
+                </div>
+                <!-- Basketball specific data display -->
+                <div *ngIf="mesure.donneesSpecifiques['per']">
+                  <strong>PER:</strong> {{ mesure.donneesSpecifiques['per'] }}
+                </div>
+                <div *ngIf="mesure.donneesSpecifiques['true_shooting_pct']">
+                  <strong>True Shooting %:</strong> {{ mesure.donneesSpecifiques['true_shooting_pct'] }}%
+                </div>
+                <div *ngIf="mesure.donneesSpecifiques['field_goals_percentage']">
+                  <strong>Field Goals %:</strong> {{ mesure.donneesSpecifiques['field_goals_percentage'] }}%
+                </div>
+                <div *ngIf="mesure.donneesSpecifiques['three_point_percentage']">
+                  <strong>3 Points %:</strong> {{ mesure.donneesSpecifiques['three_point_percentage'] }}%
+                </div>
+                <div *ngIf="mesure.donneesSpecifiques['free_throw_percentage']">
+                  <strong>Lancers Francs %:</strong> {{ mesure.donneesSpecifiques['free_throw_percentage'] }}%
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PERFORMANCES VIEW -->
+    <div *ngIf="displayMode === 'performances'" class="performances-view">
+      <div class="view-header">
+        <h2>⚡ Historique des performances</h2>
+      </div>
+      
+      <div *ngIf="performances.length === 0" class="empty-state">
+        <p>Aucune performance enregistrée</p>
+      </div>
+      
+      <div class="performances-list" *ngIf="performances.length > 0">
+        <div class="performance-card" *ngFor="let perf of performances">
+          <div class="card-header">
+            <h3>Performance du {{ formatDateTime(perf.date) }}</h3>
+          </div>
+          <div class="card-body">
+            <div class="performance-grid">
+              <div class="performance-field" *ngIf="perf.vitesse">
+                <span class="field-label">Vitesse:</span>
+                <span class="field-value">{{ perf.vitesse }} km/h</span>
+              </div>
+              <div class="performance-field" *ngIf="perf.endurance">
+                <span class="field-label">Endurance:</span>
+                <span class="field-value">{{ perf.endurance }}</span>
+              </div>
+              <div class="performance-field" *ngIf="perf.force">
+                <span class="field-label">Force:</span>
+                <span class="field-value">{{ perf.force }}</span>
+              </div>
+            </div>
+            
+            <ng-container *ngIf="perf.indicateursSpecifiques">
+              <div class="indicateurs-specifiques" *ngIf="getObjectKeys(perf.indicateursSpecifiques).length > 0">
+                <h4>Indicateurs spécifiques</h4>
+                <div class="indicateurs-grid">
+                  <div *ngFor="let key of getObjectKeys(perf.indicateursSpecifiques)">
+                    <strong>{{ getIndicatorLabel(key) }}:</strong>
+                    <span>{{ getIndicatorValue(perf.indicateursSpecifiques, key) }} {{ getIndicatorUnit(key) }}</span>
+                  </div>
+                </div>
+              </div>
+            </ng-container>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONSEILS VIEW WITH INDEPENDENT CALENDAR FILTER -->
+    <div *ngIf="displayMode === 'conseils'" class="conseils-view">
+      <div class="view-header">
+        <h2>💡 Conseils et recommandations</h2>
+      </div>
+      
+      <!-- Independent Conseils Filter with Calendar -->
+      <div class="period-filter-container" style="margin-bottom: 20px;">
+        <div class="filter-section">
+          <label class="filter-label">🎯 Filtrage des conseils :</label>
+          <div class="info-badge" style="background: #e0f2fe; color: #0369a1;">
+            Filtrer les conseils par période
+          </div>
+        </div>
+        
+        <div class="filter-divider"></div>
+        
+        <div class="filter-section">
+          <label class="filter-label">⚡ Présélections :</label>
+          <div class="filter-buttons">
+            <button 
+              *ngFor="let option of periodOptions" 
+              class="filter-btn" 
+              [class.active]="conseilsFilterPreset === option.value && !conseilsFilterActive"
+              (click)="setConseilsPresetFilter(option.value)">
+              {{ option.label }}
+            </button>
+          </div>
+        </div>
+        
+        <div class="filter-divider"></div>
+        
+        <div class="filter-section">
+          <label class="filter-label">📅 Calendrier personnalisé :</label>
+          <div class="date-range-container">
+            <div class="date-input-group">
+              <span class="date-icon">📅</span>
+              <input 
+                type="date" 
+                class="date-input" 
+                [(ngModel)]="conseilsStartDate"
+                (change)="applyConseilsCustomDateRange()"
+                placeholder="Date début">
+            </div>
+            <span class="date-separator">→</span>
+            <div class="date-input-group">
+              <span class="date-icon">📅</span>
+              <input 
+                type="date" 
+                class="date-input" 
+                [(ngModel)]="conseilsEndDate"
+                (change)="applyConseilsCustomDateRange()"
+                placeholder="Date fin">
+            </div>
+            <button class="clear-date-btn" *ngIf="conseilsStartDate || conseilsEndDate" (click)="clearConseilsDateRange()">
+              ✕ Effacer
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Conseils Date Range Info -->
+      <div class="date-range-info" *ngIf="conseilsStartDate || conseilsEndDate || conseilsFilterPreset !== 'all'">
+        <span class="info-badge">
+          📅 Période active: {{ getConseilsDateRangeLabel() }}
+        </span>
+      </div>
+      
+      <div *ngIf="filteredConseils.length === 0" class="empty-state">
+        <p>Aucun conseil disponible pour la période sélectionnée</p>
+        <p *ngIf="conseils.length > 0">Il y a {{ conseils.length }} conseil(s) hors de cette période.</p>
+        <p *ngIf="conseils.length === 0">L'analyse IA générera des conseils personnalisés.</p>
+      </div>
+      
+      <div class="conseils-list" *ngIf="filteredConseils.length > 0">
+        <div *ngFor="let conseil of filteredConseils" class="conseil-card" [ngClass]="getPriorityClass(conseil.list[2])">
+          <div class="conseil-priority">
+            <span [class]="'priority-badge ' + getPriorityClass(conseil.list[2])">
+              {{ conseil.list[2] || 'Moyenne' }}
+            </span>
+          </div>
+          <div class="conseil-content">
+            <div class="conseil-categorie">
+              {{ conseil.list[0] || 'Général' }}
+            </div>
+            <div class="conseil-text">
+              {{ conseil.list[1] }}
+            </div>
+            <div class="conseil-date" style="margin-top: 12px; font-size: 11px; color: #94a3b8; display: flex; align-items: center; gap: 6px;">
+              <span>📅</span>
+              <span>{{ formatDate(conseil.dateConseil) || 'Date non spécifiée' }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

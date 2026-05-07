@@ -1,0 +1,692 @@
+<!-- rapport.component.html -->
+<div class="rapport-container">
+  <!-- Loading State -->
+  <div class="loading-state" *ngIf="loading">
+    <div class="spinner"></div>
+    <p>Chargement des données...</p>
+  </div>
+
+  <!-- Error Message -->
+  <div class="error-message" *ngIf="errorMessage && !loading">
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    <span>{{ errorMessage }}</span>
+    <button class="btn-close" (click)="errorMessage = ''">×</button>
+  </div>
+
+  <!-- Success Message -->
+  <div class="success-message" *ngIf="successMessage">
+    <i class="bi bi-check-circle-fill"></i>
+    <span>{{ successMessage }}</span>
+    <button class="btn-close" (click)="successMessage = ''">×</button>
+  </div>
+
+  <!-- Info Message -->
+  <div class="info-message" *ngIf="infoMessage">
+    <i class="bi bi-info-circle-fill"></i>
+    <span>{{ infoMessage }}</span>
+    <button class="btn-close" (click)="infoMessage = ''">×</button>
+  </div>
+
+  <!-- Header -->
+  <div class="rapport-header">
+    <div class="header-left">
+      <h1>
+        <i class="bi bi-file-text"></i>
+        Rapports d'analyse
+      </h1>
+      <div class="athlete-info" *ngIf="athleteData">
+        <span class="athlete-badge">
+          <i class="bi bi-person"></i>
+          {{ athleteData.nomComplet }}
+        </span>
+        <span class="athlete-badge" *ngIf="dashboardData.dashboard">
+          <i class="bi bi-upc-scan"></i>
+          {{ dashboardData.dashboard.licence }}
+        </span>
+        <span class="athlete-badge" *ngIf="dashboardData.dashboard">
+          <i class="bi bi-people"></i>
+          {{ dashboardData.dashboard['catégorie'] || 'N/A' }}
+        </span>
+        <span class="athlete-badge" *ngIf="dashboardData.dashboard">
+          <i class="bi bi-person-badge"></i>
+          {{ dashboardData.dashboard.poste || 'N/A' }}
+        </span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-icon" (click)="refreshData()" [disabled]="loading" title="Actualiser">
+        <i class="bi bi-arrow-repeat" [class.spinning]="loading"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Period Filter - Pour filtrer les RAPPORTS -->
+  <div class="period-filter-container">
+    <div class="filter-section">
+      <label class="filter-label">📊 Filtrer les rapports par période :</label>
+      <div class="filter-buttons">
+        <button 
+          *ngFor="let option of periodOptions" 
+          class="filter-btn" 
+          [class.active]="selectedPreset === option.value && !isCustomRangeActive"
+          (click)="setPresetFilter(option.value)">
+          {{ option.label }}
+        </button>
+      </div>
+    </div>
+    
+    <div class="filter-divider"></div>
+    
+    <div class="filter-section">
+      <label class="filter-label">📅 Plage personnalisée :</label>
+      <div class="date-range-container">
+        <div class="date-input-group">
+          <span class="date-icon">📅</span>
+          <input 
+            type="date" 
+            class="date-input" 
+            [(ngModel)]="customStartDate"
+            (change)="applyCustomDateRange()"
+            placeholder="Date début">
+        </div>
+        <span class="date-separator">→</span>
+        <div class="date-input-group">
+          <span class="date-icon">📅</span>
+          <input 
+            type="date" 
+            class="date-input" 
+            [(ngModel)]="customEndDate"
+            (change)="applyCustomDateRange()"
+            placeholder="Date fin">
+        </div>
+        <button class="clear-date-btn" *ngIf="customStartDate || customEndDate" (click)="clearCustomDateRange()">
+          ✕ Effacer
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Date Range Info -->
+  <div class="date-range-info" *ngIf="customStartDate || customEndDate || selectedPreset !== 'all'">
+    <span class="info-badge">
+      📊 Période de filtrage: {{ getDateRangeLabel() }}
+    </span>
+  </div>
+
+  <!-- Stats Dashboard -->
+  <div class="stats-dashboard">
+    <div class="stat-card">
+      <div class="stat-icon primary">
+        <i class="bi bi-clipboard-data"></i>
+      </div>
+      <div class="stat-content">
+        <span class="stat-label">Mesures (totales)</span>
+        <span class="stat-value">{{ allMesures.length }}</span>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon success">
+        <i class="bi bi-trophy"></i>
+      </div>
+      <div class="stat-content">
+        <span class="stat-label">Performances (totales)</span>
+        <span class="stat-value">{{ allPerformances.length }}</span>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon warning">
+        <i class="bi bi-chat"></i>
+      </div>
+      <div class="stat-content">
+        <span class="stat-label">Conseils</span>
+        <span class="stat-value">{{ dashboardData.conseils.length || 0 }}</span>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon danger">
+        <i class="bi bi-file-text"></i>
+      </div>
+      <div class="stat-content">
+        <span class="stat-label">Rapports filtrés</span>
+        <span class="stat-value">{{ rapports.length }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Grid -->
+  <div class="rapport-grid">
+    <!-- Left Panel - Generation Form -->
+    <div class="generation-panel">
+      <div class="panel-header">
+        <i class="bi bi-gear"></i>
+        <h2>Générer un rapport</h2>
+        <span class="panel-badge">Nouveau</span>
+      </div>
+
+      <form [formGroup]="rapportForm" (ngSubmit)="genererRapport()" class="rapport-form">
+        <div class="form-section">
+          <h3>Format du rapport</h3>
+          <div class="form-group">
+            <div class="type-selector">
+              <button 
+                type="button"
+                *ngFor="let type of typesRapport"
+                class="type-btn"
+                [class.active]="rapportForm.get('typeRapport')?.value === type.value"
+                (click)="rapportForm.patchValue({typeRapport: type.value})">
+                <i [class]="type.icon"></i>
+                {{ type.label }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3>Période d'analyse</h3>
+          <div class="form-group">
+            <select formControlName="periode" class="form-select">
+              <option *ngFor="let p of periodes" [value]="p.value">
+                {{ p.label }}
+              </option>
+            </select>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-generate" [disabled]="generating">
+          <i class="bi" [class.bi-file-earmark-plus]="!generating" [class.bi-hourglass-split]="generating"></i>
+          <span *ngIf="!generating">Générer le rapport</span>
+          <span *ngIf="generating">Génération en cours...</span>
+        </button>
+      </form>
+    </div>
+
+    <!-- Right Panel - Rapports List -->
+    <div class="liste-panel">
+      <div class="panel-header">
+        <i class="bi bi-clock-history"></i>
+        <h2>Rapports générés</h2>
+        <span class="panel-badge" *ngIf="rapports.length > 0">{{ rapports.length }}</span>
+      </div>
+
+      <div class="empty-state" *ngIf="!loading && rapports.length === 0">
+        <i class="bi bi-file-earmark"></i>
+        <p>Aucun rapport disponible</p>
+        <p class="hint">Générez votre premier rapport avec le formulaire</p>
+      </div>
+
+      <div class="rapports-list" *ngIf="rapports.length > 0">
+        <div 
+          class="rapport-card" 
+          *ngFor="let rapport of rapports"
+          [class.active]="rapportSelectionne?.idRapport === rapport.idRapport"
+          (click)="voirRapport(rapport)">
+          
+          <div class="card-header">
+            <div class="rapport-type">
+              <i [class]="getTypeIcon(rapport.typeRapport)"></i>
+              <span class="type-badge" [class.pdf]="rapport.typeRapport === 'PDF'" 
+                                         [class.word]="rapport.typeRapport === 'WORD'">
+                {{ rapport.typeRapport }}
+              </span>
+            </div>
+            <div class="card-actions">
+              <button class="btn-icon" (click)="telechargerRapport(rapport); $event.stopPropagation()" 
+                      title="Télécharger">
+                <i class="bi bi-download"></i>
+              </button>
+              <button class="btn-icon delete" (click)="openDeleteConfirm(rapport, $event)" title="Supprimer">
+                <i class="bi bi-trash"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <h4 class="rapport-titre">{{ rapport.titre }}</h4>
+            <div class="rapport-meta">
+              <span class="meta-item">
+                <i class="bi bi-calendar"></i>
+                {{ formaterDate(rapport.dateGeneration) }}
+              </span>
+              <span class="meta-item" *ngIf="rapport.dateDebut && rapport.dateFin">
+                <i class="bi bi-calendar-range"></i>
+                {{ formatShortDate(rapport.dateDebut) }} - {{ formatShortDate(rapport.dateFin) }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal - Rapport Detail -->
+  <div class="modal-overlay" *ngIf="rapportSelectionne" (click)="fermerDetails()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      
+      <!-- Modal Header avec bouton de rafraîchissement -->
+      <div class="modal-header">
+        <h2>
+          <i class="bi" [class.bi-file-pdf]="rapportSelectionne.typeRapport === 'PDF'" 
+                       [class.bi-file-word]="rapportSelectionne.typeRapport === 'WORD'"></i>
+          {{ rapportSelectionne.titre }}
+        </h2>
+        <div class="header-buttons">
+          <button class="btn-icon-refresh" (click)="refreshChartDisplay(); $event.stopPropagation()" title="Rafraîchir les graphiques">
+            <i class="bi bi-arrow-repeat"></i>
+          </button>
+          <button class="btn-close" (click)="fermerDetails()">×</button>
+        </div>
+      </div>
+
+      <div class="modal-body">
+        <div class="rapport-view">
+          
+          <div class="rapport-view-header">
+            <div>
+              <h1>Rapport d'analyse détaillé</h1>
+              <p>
+                <i class="bi bi-calendar"></i>
+                Généré le {{ rapportSelectionne.dateGeneration | date:'dd MMMM yyyy à HH:mm' }}
+              </p>
+              <p class="period-info" *ngIf="rapportSelectionne.dateDebut && rapportSelectionne.dateFin">
+                <i class="bi bi-calendar-range"></i>
+                Période: {{ formatShortDate(rapportSelectionne.dateDebut) }} - {{ formatShortDate(rapportSelectionne.dateFin) }}
+              </p>
+            </div>
+            <div class="header-actions">
+              <button class="btn-primary" (click)="telechargerRapport(rapportSelectionne)">
+                <i class="bi bi-download"></i>
+                Télécharger
+              </button>
+            </div>
+          </div>
+
+          <!-- Athlete Info -->
+          <div class="rapport-section" *ngIf="rapportSelectionne.resumeAthlete">
+            <h3 class="section-title">
+              <i class="bi bi-person"></i>
+              Informations de l'athlète
+            </h3>
+            <div class="info-grid">
+              <div class="info-item">
+                <span class="info-label">Nom complet</span>
+                <span class="info-value">{{ rapportSelectionne.resumeAthlete['nom'] || rapportSelectionne.resumeAthlete['nomComplet'] }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">Âge</span>
+                <span class="info-value">{{ rapportSelectionne.resumeAthlete['age'] }} ans</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">Poste</span>
+                <span class="info-value">{{ rapportSelectionne.resumeAthlete['poste'] }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">Catégorie</span>
+                <span class="info-value">{{ rapportSelectionne.resumeAthlete['categorie'] || rapportSelectionne.resumeAthlete['catégorie'] || 'N/A' }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">Licence</span>
+                <span class="info-value">{{ rapportSelectionne.resumeAthlete['licence'] }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">Saison</span>
+                <span class="info-value">{{ rapportSelectionne['saison'] || 'N/A' }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Statistiques Globales -->
+          <div class="rapport-section" *ngIf="rapportSelectionne.statistiquesGlobales">
+            <h3 class="section-title">
+              <i class="bi bi-graph-up"></i>
+              Statistiques globales sur la période
+            </h3>
+            
+            <div class="stats-cards">
+              <div class="stat-card-modern" *ngIf="rapportSelectionne.statistiquesGlobales.moyennePoids">
+                <span class="stat-value">{{ rapportSelectionne.statistiquesGlobales.moyennePoids }} kg</span>
+                <span class="stat-label">Poids moyen</span>
+                <span class="stat-trend" [class.trend-down]="rapportSelectionne.statistiquesGlobales.progressionPoids && rapportSelectionne.statistiquesGlobales.progressionPoids < 0"
+                                         [class.trend-up]="rapportSelectionne.statistiquesGlobales.progressionPoids && rapportSelectionne.statistiquesGlobales.progressionPoids > 0">
+                  {{ (rapportSelectionne.statistiquesGlobales.progressionPoids || 0) > 0 ? '+' : '' }}{{ rapportSelectionne.statistiquesGlobales.progressionPoids || 0 }}%
+                </span>
+              </div>
+              
+              <div class="stat-card-modern" *ngIf="rapportSelectionne.statistiquesGlobales.moyenneIMC">
+                <span class="stat-value">{{ rapportSelectionne.statistiquesGlobales.moyenneIMC }}</span>
+                <span class="stat-label">IMC moyen</span>
+              </div>
+              
+              <div class="stat-card-modern" *ngIf="rapportSelectionne.statistiquesGlobales.moyenneMG">
+                <span class="stat-value">{{ rapportSelectionne.statistiquesGlobales.moyenneMG }}%</span>
+                <span class="stat-label">MG moyenne</span>
+              </div>
+              
+              <div class="stat-card-modern" *ngIf="rapportSelectionne.statistiquesGlobales.moyenneVMA">
+                <span class="stat-value">{{ rapportSelectionne.statistiquesGlobales.moyenneVMA }} km/h</span>
+                <span class="stat-label">VMA moyenne</span>
+                <span class="stat-trend" [class.trend-up]="rapportSelectionne.statistiquesGlobales.progressionVMA && rapportSelectionne.statistiquesGlobales.progressionVMA > 0"
+                                         [class.trend-down]="rapportSelectionne.statistiquesGlobales.progressionVMA && rapportSelectionne.statistiquesGlobales.progressionVMA < 0">
+                  {{ (rapportSelectionne.statistiquesGlobales.progressionVMA || 0) > 0 ? '+' : '' }}{{ rapportSelectionne.statistiquesGlobales.progressionVMA || 0 }}%
+                </span>
+              </div>
+            </div>
+            
+            <div class="stats-summary">
+              <div class="summary-item">
+                <i class="bi bi-rulers"></i>
+                <span>{{ rapportSelectionne.statistiquesGlobales.nombreMesures || 0 }} mesures</span>
+              </div>
+              <div class="summary-item">
+                <i class="bi bi-trophy"></i>
+                <span>{{ rapportSelectionne.statistiquesGlobales.nombrePerformances || 0 }} performances</span>
+              </div>
+              <div class="summary-item">
+                <i class="bi bi-chat"></i>
+                <span>{{ rapportSelectionne.statistiquesGlobales.nombreConseils || 0 }} conseils</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Graphiques -->
+          <div class="rapport-section" *ngIf="rapportSelectionne.graphiques">
+            <h3 class="section-title">
+              <i class="bi bi-bar-chart"></i>
+              Évolutions et tendances
+            </h3>
+
+            <div class="charts-grid">
+              <!-- Graphique IMC -->
+              <div class="chart-card" *ngIf="rapportSelectionne.graphiques.evolutionIMC">
+                <div class="chart-header">
+                  <h3>📊 Évolution de l'IMC</h3>
+                  <span class="date-range">{{ getDateRangeLabel() }}</span>
+                </div>
+                <div class="chart-container">
+                  <canvas id="imcDetailChart"></canvas>
+                </div>
+              </div>
+
+              <!-- Graphique Masse Grasse -->
+              <div class="chart-card" *ngIf="rapportSelectionne.graphiques.evolutionMG">
+                <div class="chart-header">
+                  <h3>⚖️ Évolution de la Masse Grasse</h3>
+                  <span class="date-range">{{ getDateRangeLabel() }}</span>
+                </div>
+                <div class="chart-container">
+                  <canvas id="mgDetailChart"></canvas>
+                </div>
+              </div>
+
+              <!-- Graphique Risque Blessure -->
+              <div class="chart-card" *ngIf="rapportSelectionne.graphiques.evolutionBlessure">
+                <div class="chart-header">
+                  <h3>⚠️ Évolution du Risque Blessure</h3>
+                  <span class="date-range">{{ getDateRangeLabel() }}</span>
+                </div>
+                <div class="chart-container">
+                  <canvas id="blessureDetailChart"></canvas>
+                </div>
+              </div>
+
+              <!-- Graphique VMA -->
+              <div class="chart-card" *ngIf="rapportSelectionne.graphiques.evolutionVMA">
+                <div class="chart-header">
+                  <h3>🏃 Évolution de la VMA</h3>
+                  <span class="date-range">{{ getDateRangeLabel() }}</span>
+                </div>
+                <div class="chart-container">
+                  <canvas id="vmaDetailChart"></canvas>
+                </div>
+              </div>
+
+              <!-- Graphique VO2max -->
+              <div class="chart-card" *ngIf="rapportSelectionne.graphiques.evolutionVO2max">
+                <div class="chart-header">
+                  <h3>❤️ Évolution du VO2max</h3>
+                  <span class="date-range">{{ getDateRangeLabel() }}</span>
+                </div>
+                <div class="chart-container">
+                  <canvas id="vo2maxDetailChart"></canvas>
+                </div>
+              </div>
+
+              <!-- Graphique Valeur Athlète -->
+              <div class="chart-card" *ngIf="rapportSelectionne.graphiques.evolutionValeurAthlete">
+                <div class="chart-header">
+                  <h3>⭐ Évolution de la Valeur Athlète</h3>
+                  <span class="date-range">{{ getDateRangeLabel() }}</span>
+                </div>
+                <div class="chart-container">
+                  <canvas id="valeurAthleteDetailChart"></canvas>
+                </div>
+              </div>
+
+              <!-- Graphique Distribution -->
+              <div class="chart-card full-width" *ngIf="rapportSelectionne.graphiques.distributionMesures">
+                <div class="chart-header">
+                  <h3>📈 Répartition des types de mesures</h3>
+                  <span class="date-range">{{ getDateRangeLabel() }}</span>
+                </div>
+                <div class="chart-container distribution-container">
+                  <canvas id="distributionDetailChart"></canvas>
+                </div>
+              </div>
+
+              <!-- Graphique Plis (Swimming) -->
+              <div class="chart-card" *ngIf="rapportSelectionne.graphiques.evolutionPlis">
+                <div class="chart-header">
+                  <h3>🏊 Évolution des Plis Cutanés</h3>
+                  <span class="date-range">{{ getDateRangeLabel() }}</span>
+                </div>
+                <div class="chart-container">
+                  <canvas id="plisDetailChart"></canvas>
+                </div>
+                <div class="chart-note" style="margin-top: 12px; font-size: 11px; color: #64748b; text-align: center;">
+                  📈 Évolution des plis cutanés dans le temps (mm)
+                </div>
+              </div>
+
+              <!-- Graphique Mensurations (Swimming) -->
+              <div class="chart-card" *ngIf="rapportSelectionne.graphiques.evolutionMensurations">
+                <div class="chart-header">
+                  <h3>🏊 Évolution des Mensurations</h3>
+                  <span class="date-range">{{ getDateRangeLabel() }}</span>
+                </div>
+                <div class="chart-container">
+                  <canvas id="mensurationsDetailChart"></canvas>
+                </div>
+                <div class="chart-note" style="margin-top: 12px; font-size: 11px; color: #64748b; text-align: center;">
+                  📈 Évolution des mensurations dans le temps (cm)
+                </div>
+              </div>
+
+              <!-- Graphique Basketball Shooting % -->
+              <div class="chart-card" *ngIf="rapportSelectionne.graphiques.basketballShooting">
+                <div class="chart-header">
+                  <h3>🏀 Pourcentages de Shoot</h3>
+                  <span class="date-range">{{ getDateRangeLabel() }}</span>
+                </div>
+                <div class="chart-container">
+                  <canvas id="basketballShootingDetailChart"></canvas>
+                </div>
+                <div class="chart-note" style="margin-top: 12px; font-size: 11px; color: #64748b; text-align: center;">
+                  📊 FG%, 3P%, FT%, True Shooting % (dernière mesure de la période)
+                </div>
+              </div>
+
+              <!-- Graphique Basketball Advanced Metrics -->
+              <div class="chart-card" *ngIf="rapportSelectionne.graphiques.basketballAdvancedMetrics">
+                <div class="chart-header">
+                  <h3>🏀 Métriques Avancées Basketball</h3>
+                  <span class="date-range">{{ getDateRangeLabel() }}</span>
+                </div>
+                <div class="chart-container">
+                  <canvas id="basketballAdvancedMetricsDetailChart"></canvas>
+                </div>
+                <div class="chart-note" style="margin-top: 12px; font-size: 11px; color: #64748b; text-align: center;">
+                  📊 PER, Game Score, Efficiency, Usage Rate, Win Shares, BPM, VORP
+                </div>
+              </div>
+
+              <!-- Graphique Basketball Per-Game Stats -->
+              <div class="chart-card" *ngIf="rapportSelectionne.graphiques.basketballPerGameStats">
+                <div class="chart-header">
+                  <h3>🏀 Statistiques par Match</h3>
+                  <span class="date-range">{{ getDateRangeLabel() }}</span>
+                </div>
+                <div class="chart-container">
+                  <canvas id="basketballPerGameStatsDetailChart"></canvas>
+                </div>
+                <div class="chart-note" style="margin-top: 12px; font-size: 11px; color: #64748b; text-align: center;">
+                  📊 Interceptions, Contres, Pertes de balle, Fautes, Points par possession
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dernières mesures -->
+          <div class="rapport-section" *ngIf="rapportSelectionne.dernieresMesures?.length">
+            <h3 class="section-title">
+              <i class="bi bi-rulers"></i>
+              Dernières mesures
+            </h3>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Poids (kg)</th>
+                    <th>IMC</th>
+                    <th>% MG</th>
+                    <th>Valeur Athlète</th>
+                    <th>Risque Blessure</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let m of rapportSelectionne.dernieresMesures">
+                    <td class="date-cell">{{ m.date }}</td>
+                    <td>{{ m.type || 'Standard' }}</td>
+                    <td>{{ m.poids || '-' }}</td>
+                    <td>{{ m.imc || '-' }}</td>
+                    <td>{{ m.pourcentageMG || '-' }}%</td>
+                    <td>{{ m.donneesSpecifiques?.valeur_athlete || '-' }}/100</td>
+                    <td>
+                      <span [ngClass]="{
+                        'text-danger': (m.donneesSpecifiques?.pourcentage_blessure || 0) >= 60,
+                        'text-warning': (m.donneesSpecifiques?.pourcentage_blessure || 0) >= 30 && (m.donneesSpecifiques?.pourcentage_blessure || 0) < 60,
+                        'text-success': (m.donneesSpecifiques?.pourcentage_blessure || 0) < 30
+                      }">
+                        {{ m.donneesSpecifiques?.pourcentage_blessure || '-' }}%
+                      </span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Dernières performances -->
+          <div class="rapport-section" *ngIf="rapportSelectionne.dernieresPerformances?.length">
+            <h3 class="section-title">
+              <i class="bi bi-trophy"></i>
+              Dernières performances
+            </h3>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Vitesse</th>
+                    <th>Endurance</th>
+                    <th>Force</th>
+                    <th>VMA (km/h)</th>
+                    <th>VO2max</th>
+                    <th>Yo-Yo (m)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let p of rapportSelectionne.dernieresPerformances">
+                    <td class="date-cell">{{ p.date }}</td>
+                    <td>{{ p.vitesse || '-' }}</td>
+                    <td>{{ p.endurance || '-' }}</td>
+                    <td>{{ p.force || '-' }}</td>
+                    <td>{{ p.indicateursSpecifiques?.vma || '-' }}</td>
+                    <td>{{ p.indicateursSpecifiques?.vo2max || '-' }}</td>
+                    <td>{{ p.indicateursSpecifiques?.distance_yo_yo || '-' }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Conseils actifs -->
+          <div class="rapport-section" *ngIf="rapportSelectionne.conseilsActifs?.length">
+            <h3 class="section-title">
+              <i class="bi bi-chat"></i>
+              Conseils actifs
+            </h3>
+            <div class="conseils-list">
+              <div class="conseil-item" *ngFor="let c of rapportSelectionne.conseilsActifs">
+                <span class="priority-badge" [ngClass]="'priority-' + (c.priorite || 'basse').toLowerCase()">
+                  {{ c.priorite || 'Basse' }}
+                </span>
+                <div class="conseil-content">
+                  <span class="conseil-categorie">{{ c.categorie }}</span>
+                  <span class="conseil-text">{{ c.conseil }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-primary" (click)="telechargerRapport(rapportSelectionne)">
+          <i class="bi bi-download"></i>
+          Télécharger
+        </button>
+        <button class="btn-secondary" (click)="refreshChartDisplay()">
+          <i class="bi bi-arrow-repeat"></i>
+          Rafraîchir
+        </button>
+        <button class="btn-secondary" (click)="fermerDetails()">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modern Delete Confirmation Modal -->
+  <div class="confirm-modal-overlay" *ngIf="showDeleteConfirm">
+    <div class="confirm-modal" (click)="$event.stopPropagation()">
+      <div class="confirm-modal-header">
+        <div class="confirm-modal-icon">
+          <i class="bi bi-trash3"></i>
+        </div>
+        <h3>Supprimer le rapport ?</h3>
+        <p>Cette action est irréversible. Le rapport sera définitivement supprimé.</p>
+      </div>
+      
+      <div class="rapport-info-preview" *ngIf="rapportToDelete">
+        <i [class]="rapportToDelete.typeRapport === 'PDF' ? 'bi bi-file-pdf' : 'bi bi-file-word'"></i>
+        <div class="preview-details">
+          <div class="preview-title">{{ rapportToDelete.titre }}</div>
+          <div class="preview-date">{{ formaterDate(rapportToDelete.dateGeneration) }}</div>
+        </div>
+      </div>
+      
+      <div class="confirm-modal-actions">
+        <button class="btn-confirm-cancel" (click)="cancelDelete()">
+          <i class="bi bi-x-lg"></i>
+          Annuler
+        </button>
+        <button class="btn-confirm-delete" (click)="confirmDelete()" [disabled]="deleting">
+          <i class="bi" [class.bi-trash3]="!deleting" [class.bi-hourglass-split]="deleting"></i>
+          {{ deleting ? 'Suppression...' : 'Supprimer' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

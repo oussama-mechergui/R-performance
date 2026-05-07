@@ -1,0 +1,620 @@
+<div class="page">
+  <h2 class="page-title">Gestion des Comptes Utilisateurs</h2>
+
+  <!-- ================= SECTION UTILISATEURS EN ATTENTE ================= -->
+  <div class="pending-users-section" *ngIf="pendingUsers.length > 0">
+    <div class="pending-header">
+      <h3>Utilisateurs en attente d'activation</h3>
+      <span class="pending-count">{{ pendingUsers.length }}</span>
+    </div>
+    
+    <div class="pending-users-grid">
+      <div class="pending-user-card" *ngFor="let user of pendingUsers">
+        <div class="pending-user-avatar">
+          <img [src]="getPendingUserAvatarUrl(user)" alt="Avatar">
+        </div>
+        <div class="pending-user-info">
+          <h4>{{ user.nomComplet }}</h4>
+          <p>{{ user.email }}</p>
+          <small>Inscrit le : {{ user.documentUploadDate ? (user.documentUploadDate | date:'dd/MM/yyyy') : 'Date inconnue' }}</small>
+          
+          <div class="pending-document-info" *ngIf="user.documentUrl">
+            <div class="document-badge" [ngClass]="getDocumentStatusClass(user)">
+              <i class="bi" [ngClass]="getDocumentIcon(user)"></i>
+              <span>{{ getDocumentStatus(user) }}</span>
+            </div>
+            <div class="document-actions-pending">
+              <button class="btn-icon-sm" (click)="viewPendingUserDocument(user)" title="Voir le document">
+                <i class="bi bi-eye"></i>
+              </button>
+              <button class="btn-icon-sm" (click)="downloadPendingUserDocument(user)" title="Télécharger">
+                <i class="bi bi-download"></i>
+              </button>
+              <span class="doc-name-sm">{{ user.documentName || 'Document' }}</span>
+            </div>
+          </div>
+          <div class="pending-document-info" *ngIf="!user.documentUrl">
+            <div class="document-badge missing">
+              <i class="bi bi-file-earmark-x"></i>
+              <span>Aucun document</span>
+            </div>
+          </div>
+        </div>
+        <div class="pending-user-actions">
+          <button class="btn assign-role-btn" (click)="openAssignRole(user)">
+            <i class="bi bi-person-plus"></i> Attribuer un rôle
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= BARRE DE FILTRE ================= -->
+  <div class="filter-bar">
+    <select [(ngModel)]="selectedRole" (change)="applyFilters()">
+      <option value="ALL">Tous les rôles</option>
+      <option value="ADMIN">Admin</option>
+      <option value="ATHLETE">Athlète</option>
+      <option value="COACH">Entraîneur</option>
+      <option value="STAFF">Staff Médical</option>
+    </select>
+
+    <input
+      *ngIf="selectedRole !== 'ADMIN'"
+      type="text"
+      placeholder="Filtrer par spécialité"
+      [(ngModel)]="specialiteFilter"
+      (input)="applyFilters()"
+    />
+    
+    <select [(ngModel)]="documentFilter" (change)="applyFilters()" class="doc-filter">
+      <option value="ALL">Tous les documents</option>
+      <option value="WITH_DOC">Avec document</option>
+      <option value="WITHOUT_DOC">Sans document</option>
+      <option value="VERIFIED">Documents vérifiés</option>
+      <option value="PENDING">Documents en attente</option>
+    </select>
+
+    <div class="items-per-page">
+      <span>Afficher :</span>
+      <select [(ngModel)]="itemsPerPage" (change)="updatePagination()">
+        <option [value]="5">5</option>
+        <option [value]="10">10</option>
+        <option [value]="20">20</option>
+        <option [value]="50">50</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- ================= TABLEAU RESPONSIVE ================= -->
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Photo</th>
+          <th>Nom complet</th>
+          <th>Email</th>
+          <th>Rôle</th>
+          <th>Spécialité</th>
+          <th>Entraîneur/Staff Attribué</th>
+          <th>Document</th>
+          <th>Statut Doc</th>
+          <th>Statut</th>
+          <th style="text-align: center;">Actions</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <tr *ngFor="let u of paginatedUsers">
+          <td data-label="Photo">
+            <div class="profile-image-cell">
+              <div class="profile-thumbnail">
+                <img [src]="u.imageUrl || getAvatarUrl(u)" 
+                     alt="Profil" 
+                     class="thumbnail-image"
+                     (error)="handleImageError($event, u)">
+                
+                <div class="profile-image-actions" *ngIf="canEditProfileImage()">
+                  <input type="file" 
+                         [id]="'profile-image-' + u.id"
+                         accept="image/*" 
+                         (change)="onImageSelected($event, u)"
+                         style="display: none">
+                  <button class="btn-icon small" (click)="triggerImageUpload(u)" title="Changer la photo">
+                    <i class="bi bi-camera"></i>
+                  </button>
+                  <button *ngIf="u.imageUrl" class="btn-icon small danger" (click)="deleteProfileImage(u)" title="Supprimer la photo">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                  <div *ngIf="uploadingImageForUser?.id === u.id" class="upload-spinner">
+                    <div class="spinner-border spinner-border-sm" role="status">
+                      <span class="visually-hidden">Téléchargement...</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+           </td>
+          <td data-label="Nom complet">{{ u.nomComplet || '-' }}</td>
+          <td data-label="Email" style="word-break: break-all;">{{ u.email || '-' }}</td>
+          <td data-label="Rôle">
+            <span class="role-badge">{{ u.role || '-' }}</span>
+             </td>
+          <td data-label="Spécialité">
+            <span *ngIf="u.role === 'ATHLETE'">{{ u.specialiteAthlete || '-' }}</span>
+            <span *ngIf="u.role === 'COACH'">{{ u.specialiteCoach || '-' }}</span>
+            <span *ngIf="u.role === 'STAFF'">{{ u.specialiteStaff || '-' }}</span>
+            <span *ngIf="u.role === 'ADMIN'">-</span>
+             </td>
+          
+          <!-- Colonne Entraîneur/Staff Attribué -->
+          <td data-label="Entraîneur/Staff Attribué">
+            <!-- Pour les Athlètes : afficher l'entraîneur attribué -->
+            <div *ngIf="u.role === 'ATHLETE'" class="coach-cell">
+              <div class="coach-info-wrapper">
+                <span *ngIf="u.assignedCoachName" class="assigned-coach">
+                  {{ u.assignedCoachName }}
+                </span>
+                <span *ngIf="!u.assignedCoachName" class="no-coach">
+                  Non attribué
+                </span>
+              </div>
+              <button *ngIf="canAssignCoach()" class="btn small outline" (click)="openCoachAssignment(u)">
+                Attribuer un Entraîneur
+              </button>
+            </div>
+            
+            <!-- Pour les Entraîneurs : afficher le staff attribué -->
+            <div *ngIf="u.role === 'COACH'" class="coach-cell">
+              <div class="coach-info-wrapper">
+                <span *ngIf="u.assignedStaffName" class="assigned-coach" style="background: rgba(236, 72, 153, 0.1); color: #ec4899;">
+                  Staff : {{ u.assignedStaffName }}
+                </span>
+                <span *ngIf="!u.assignedStaffName" class="no-coach">
+                  Aucun staff attribué
+                </span>
+              </div>
+              <button *ngIf="canAssignStaff()" class="btn small outline" (click)="openStaffAssignment(u)" style="border-color: #ec4899; color: #ec4899;">
+                Attribuer un Staff
+              </button>
+            </div>
+            
+            <span *ngIf="u.role !== 'ATHLETE' && u.role !== 'COACH'">-</span>
+             </td>
+          
+          <td data-label="Document">
+            <div *ngIf="u.documentUrl" class="document-cell">
+              <button class="btn icon-btn" (click)="viewDocument(u)" title="Voir le document">
+                <i class="bi bi-eye"></i>
+              </button>
+              <button class="btn icon-btn" (click)="downloadDocument(u)" title="Télécharger">
+                <i class="bi bi-download"></i>
+              </button>
+              <span class="doc-name">{{ u.documentName || 'Document' }}</span>
+            </div>
+            <span *ngIf="!u.documentUrl" class="no-document">
+              <i class="bi bi-file-x"></i> Aucun document
+            </span>
+             </td>
+          <td data-label="Statut Doc">
+            <div class="doc-status-wrapper">
+              <span class="doc-status" [ngClass]="getDocumentStatusClass(u)">
+                {{ getDocumentStatus(u) }}
+              </span>
+              <div class="doc-actions" *ngIf="u.documentUrl">
+                <button *ngIf="!u.documentVerified" 
+                        class="btn verify-btn" 
+                        (click)="openVerifyDocumentModal(u)"
+                        title="Vérifier le document">
+                  <i class="bi bi-check-circle"></i>
+                </button>
+                <button *ngIf="u.documentVerified" 
+                        class="btn unverify-btn" 
+                        (click)="openUnverifyDocumentModal(u)"
+                        title="Annuler la vérification">
+                  <i class="bi bi-x-circle"></i>
+                </button>
+                <button class="btn delete-doc-btn" 
+                        (click)="openDeleteDocumentModal(u)"
+                        title="Supprimer le document">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </div>
+            </div>
+             </td>
+          <td data-label="Statut">
+            <span class="status" [class.active]="u.active" [class.inactive]="!u.active">
+              {{ u.active ? 'Activé' : 'Désactivé' }}
+            </span>
+             </td>
+          <td data-label="Actions" class="actions-cell">
+            <div class="action-buttons">
+              <button class="btn modifier-btn" (click)="openEdit(u)" title="Modifier">
+                <i class="bi bi-pencil"></i>
+              </button>
+              <button class="btn supprimer-btn" (click)="openDeleteModal(u)" title="Supprimer">
+                <i class="bi bi-trash"></i>
+              </button>
+              <button 
+                class="btn etat-btn" 
+                [ngClass]="{
+                  'activer-btn': !u.active, 
+                  'desactiver-btn': u.active
+                }"
+                (click)="toggleActive(u)"
+                title="{{ u.active ? 'Désactiver' : 'Activer' }}">
+                <i class="bi" [ngClass]="{'bi-toggle-on': u.active, 'bi-toggle-off': !u.active}"></i>
+              </button>
+            </div>
+             </td>
+          </tr>
+
+        <tr *ngIf="users.length === 0">
+          <td colspan="10" class="text-center p-4">
+            <div class="no-data-message">
+              <i class="bi bi-people fs-1 text-muted"></i>
+              <p class="mt-2 text-muted">Aucun utilisateur trouvé</p>
+            </div>
+             </td>
+          </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ================= PAGINATION ================= -->
+  <div class="pagination-container" *ngIf="users.length > 0">
+    <div class="pagination-info">
+      Affichage de {{ getStartIndex() }} à {{ getEndIndex() }} sur 
+      {{ getTotalUsers() }} utilisateurs
+    </div>
+    
+    <div class="pagination-controls">
+      <button class="btn-pagination" (click)="previousPage()" [disabled]="currentPage === 1">
+        <i class="bi bi-chevron-left"></i> Précédent
+      </button>
+      
+      <div class="pagination-pages">
+        <button *ngFor="let page of pages" 
+                class="btn-page" 
+                [class.active]="page === currentPage"
+                (click)="goToPage(page)">
+          {{ page }}
+        </button>
+      </div>
+      
+      <button class="btn-pagination" (click)="nextPage()" [disabled]="currentPage === totalPages">
+        Suivant <i class="bi bi-chevron-right"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= MODALE DE MODIFICATION (AVEC VALIDATION EMAIL) ================= -->
+  <div *ngIf="editMode" class="modal">
+    <div class="modal-card">
+      <h3>Modifier le compte</h3>
+
+      <div class="form-group">
+        <label>Nom complet <span class="text-danger">*</span></label>
+        <input type="text" [(ngModel)]="selectedUser!.nomComplet" class="form-control">
+      </div>
+
+      <div class="form-group">
+        <label>Email <span class="text-danger">*</span></label>
+        <input type="email" 
+               [(ngModel)]="selectedUser!.email"
+               [class.is-invalid]="selectedUser!.email && !isValidEmail(selectedUser!.email)"
+               class="form-control"
+               placeholder="exemple@domaine.com">
+        <div class="invalid-feedback" *ngIf="selectedUser!.email && !isValidEmail(selectedUser!.email)">
+          <i class="bi bi-exclamation-triangle-fill me-1"></i>
+          Format d'email invalide (exemple: nom@domaine.com)
+        </div>
+        <div class="email-warning" *ngIf="selectedUser!.email !== originalEmail && originalEmail">
+          <i class="bi bi-info-circle-fill"></i>
+          ⚠️ L'email va être modifié de "{{ originalEmail }}" vers "{{ selectedUser!.email }}"
+        </div>
+        <small class="text-muted" *ngIf="selectedUser!.email === originalEmail">
+          <i class="bi bi-check-circle-fill text-success"></i> Email inchangé
+        </small>
+      </div>
+
+      <div class="form-group" *ngIf="selectedUser?.role === 'ATHLETE'">
+        <label>Spécialité Athlète</label>
+        <input type="text" [(ngModel)]="selectedUser!.specialiteAthlete" class="form-control">
+      </div>
+
+      <div class="form-group" *ngIf="selectedUser?.role === 'ATHLETE'">
+        <label>Code licence d'athlète</label>
+        <input type="text" [(ngModel)]="selectedUser!.codeAthlete" class="form-control">
+      </div>
+
+      <div class="form-group" *ngIf="selectedUser?.role === 'COACH'">
+        <label>Spécialité Entraîneur</label>
+        <input type="text" [(ngModel)]="selectedUser!.specialiteCoach" class="form-control">
+      </div>
+
+      <div class="form-group" *ngIf="selectedUser?.role === 'STAFF'">
+        <label>Spécialité Staff Médical</label>
+        <input type="text" [(ngModel)]="selectedUser!.specialiteStaff" class="form-control">
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn primary" (click)="confirmEdit()" 
+                [disabled]="selectedUser?.email && !isValidEmail(selectedUser!.email)">
+          Confirmer
+        </button>
+        <button class="btn ghost" (click)="cancelEdit()">Annuler</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODALE D'ATTRIBUTION DE RÔLE ================= -->
+  <div *ngIf="assignRoleMode" class="modal">
+    <div class="modal-card">
+      <h3>Attribuer un rôle à {{ selectedPendingUser?.nomComplet }}</h3>
+
+      <div class="form-group">
+        <label>Rôle</label>
+        <select [(ngModel)]="assignRoleForm.role" class="form-control">
+          <option value="">Sélectionner un rôle</option>
+          <option value="ATHLETE">Athlète</option>
+          <option value="COACH">Entraîneur</option>
+          <option value="STAFF">Staff Médical</option>
+          <option value="ADMIN">Admin</option>
+        </select>
+      </div>
+
+      <div class="form-group" *ngIf="assignRoleForm.role === 'ATHLETE'">
+        <label>Spécialité Athlète</label>
+        <input type="text" [(ngModel)]="assignRoleForm.specialiteAthlete" placeholder="Ex: Football" class="form-control">
+      </div>
+
+      <div class="form-group" *ngIf="assignRoleForm.role === 'COACH'">
+        <label>Spécialité Entraîneur</label>
+        <input type="text" [(ngModel)]="assignRoleForm.specialiteCoach" placeholder="Ex: Football" class="form-control">
+      </div>
+
+      <div class="form-group" *ngIf="assignRoleForm.role === 'STAFF'">
+        <label>Spécialité Staff Médical</label>
+        <input type="text" [(ngModel)]="assignRoleForm.specialiteStaff" placeholder="Ex: Kinésithérapeute" class="form-control">
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn primary" (click)="submitAssignRole()" [disabled]="!assignRoleForm.role">Attribuer</button>
+        <button class="btn ghost" (click)="closeAssignRole()">Annuler</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODALE D'ATTRIBUTION D'ENTRAÎNEUR (pour athlètes) ================= -->
+  <div *ngIf="coachAssignmentMode" class="modal">
+    <div class="modal-card coach-assignment-card">
+      <h3>Attribuer un entraîneur à {{ selectedAthlete?.nomComplet }}</h3>
+      <p class="athlete-specialty">Spécialité : <strong>{{ selectedAthlete?.specialiteAthlete || 'Non spécifiée' }}</strong></p>
+
+      <div *ngIf="loadingCoaches" class="loading">
+        <div class="spinner-border text-primary" role="status">
+          <span class="visually-hidden">Chargement...</span>
+        </div>
+        <p class="mt-2">Chargement des entraîneurs disponibles...</p>
+      </div>
+
+      <div *ngIf="!loadingCoaches && availableCoaches.length === 0" class="no-coaches">
+        <i class="bi bi-person-x fs-1 text-muted"></i>
+        <p class="mt-2">Aucun entraîneur disponible avec la spécialité "{{ selectedAthlete?.specialiteAthlete }}"</p>
+      </div>
+
+      <div *ngIf="!loadingCoaches && availableCoaches.length > 0" class="coaches-list">
+        <div *ngFor="let coach of availableCoaches" class="coach-item">
+          <div class="coach-info">
+            <span class="coach-name">{{ coach.nomComplet }}</span>
+            <span class="coach-specialty">{{ coach.specialiteCoach }}</span>
+          </div>
+          <button 
+            class="btn primary small" 
+            (click)="assignCoach(coach)"
+            [disabled]="selectedAthlete?.coachId === coach.id">
+            {{ selectedAthlete?.coachId === coach.id ? 'Attribué' : 'Attribuer' }}
+          </button>
+        </div>
+      </div>
+
+      <div *ngIf="selectedAthlete?.coachId" class="current-assignment">
+        <p>Entraîneur actuellement attribué : 
+          <strong>{{ getAssignedCoachName(selectedAthlete?.coachId) }}</strong>
+        </p>
+        <button class="btn danger small" (click)="removeCoachAssignment()">
+          Retirer l'attribution
+        </button>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn ghost" (click)="closeCoachAssignment()">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODALE D'ATTRIBUTION DE STAFF (pour entraîneurs) ================= -->
+  <div *ngIf="staffAssignmentMode" class="modal">
+    <div class="modal-card coach-assignment-card">
+      <h3>Attribuer un staff médical à {{ selectedCoach?.nomComplet }}</h3>
+      <p class="athlete-specialty">Spécialité de l'entraîneur : <strong>{{ selectedCoach?.specialiteCoach || 'Non spécifiée' }}</strong></p>
+
+      <div *ngIf="loadingStaff" class="loading">
+        <div class="spinner-border text-primary" role="status">
+          <span class="visually-hidden">Chargement...</span>
+        </div>
+        <p class="mt-2">Chargement des staffs disponibles...</p>
+      </div>
+
+      <div *ngIf="!loadingStaff && availableStaff.length === 0" class="no-coaches">
+        <i class="bi bi-person-x fs-1 text-muted"></i>
+        <p class="mt-2">Aucun staff disponible avec la spécialité "{{ selectedCoach?.specialiteCoach }}"</p>
+      </div>
+
+      <div *ngIf="!loadingStaff && availableStaff.length > 0" class="coaches-list">
+        <div *ngFor="let staff of availableStaff" class="coach-item">
+          <div class="coach-info">
+            <span class="coach-name">{{ staff.nomComplet }}</span>
+            <span class="coach-specialty">Spécialité : {{ staff.specialiteStaff }}</span>
+          </div>
+          <button 
+            class="btn primary small" 
+            (click)="assignStaff(staff)"
+            style="background: #ec4899; border-color: #ec4899;">
+            Attribuer Staff
+          </button>
+        </div>
+      </div>
+
+      <div *ngIf="selectedCoach?.assignedStaffName" class="current-assignment">
+        <p>Staff actuellement attribué : 
+          <strong style="color: #ec4899;">{{ selectedCoach?.assignedStaffName }}</strong>
+        </p>
+        <button class="btn danger small" (click)="removeStaffAssignment()" style="background: #dc2626;">
+          Retirer l'attribution
+        </button>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn ghost" (click)="closeStaffAssignment()">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= NOTIFICATION ================= -->
+  <div *ngIf="message.text" class="notification" [ngClass]="message.type">
+    <i class="bi" [ngClass]="{
+      'bi-check-circle-fill': message.type === 'success',
+      'bi-exclamation-circle-fill': message.type === 'error',
+      'bi-info-circle-fill': message.type === 'info'
+    }"></i>
+    <span class="ms-2">{{ message.text }}</span>
+    <span class="close" (click)="clearMessage()">&times;</span>
+  </div>
+</div>
+
+<!-- ================= MODAL DE CONFIRMATION DE SUPPRESSION UTILISATEUR ================= -->
+<div *ngIf="showDeleteModal" class="delete-modal">
+  <div class="delete-modal-card">
+    <div class="delete-modal-header">
+      <i class="bi bi-exclamation-triangle-fill"></i>
+      <h3>Confirmation de suppression définitive</h3>
+    </div>
+    <div class="delete-modal-body">
+      <div class="delete-warning-icon">
+        <i class="bi bi-trash3-fill"></i>
+      </div>
+      <div class="delete-warning-message">
+        <p>⚠️ ATTENTION : Cette action est IRRÉVERSIBLE</p>
+        <ul>
+          <li *ngIf="userToDelete?.role === 'ATHLETE'">Toutes les mesures temporelles</li>
+          <li *ngIf="userToDelete?.role === 'ATHLETE'">Toutes les performances</li>
+          <li *ngIf="userToDelete?.role === 'ATHLETE'">Tous les conseils</li>
+          <li *ngIf="userToDelete?.role === 'ATHLETE'">Tous les rapports</li>
+          <li *ngIf="userToDelete?.role === 'ATHLETE'">Le dashboard personnel</li>
+          <li *ngIf="userToDelete?.role === 'ATHLETE'">La participation aux séances</li>
+          <li *ngIf="userToDelete?.role === 'COACH'">Toutes les séances d'entraînement</li>
+          <li *ngIf="userToDelete?.role === 'COACH'">Toutes les assignations aux athlètes</li>
+          <li *ngIf="userToDelete?.role === 'STAFF'">Tous les conseils créés</li>
+          <li *ngIf="userToDelete?.role === 'STAFF'">Toutes les assignations aux coaches</li>
+          <li *ngIf="userToDelete?.role !== 'ATHLETE' && userToDelete?.role !== 'COACH' && userToDelete?.role !== 'STAFF'">Le compte utilisateur</li>
+        </ul>
+      </div>
+      <div class="delete-user-name">
+        <i class="bi bi-person-circle"></i>
+        <span>Utilisateur : <strong>{{ userToDelete?.nomComplet }}</strong></span>
+      </div>
+      <div class="delete-irreversible">
+        <i class="bi bi-shield-exclamation"></i>
+        Cette action est définitive et ne peut pas être annulée
+      </div>
+    </div>
+    <div class="delete-modal-footer">
+      <button class="btn-cancel" (click)="closeDeleteModal()">
+        <i class="bi bi-x-circle"></i> Annuler
+      </button>
+      <button class="btn-confirm-delete" (click)="confirmDelete()">
+        <i class="bi bi-trash3"></i> Supprimer définitivement
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= MODAL DE CONFIRMATION VÉRIFICATION DOCUMENT ================= -->
+<div *ngIf="showVerifyDocumentModal" class="verify-document-modal">
+  <div class="verify-document-modal-card">
+    <div class="verify-document-modal-header" [ngClass]="{'verify': verifyDocumentAction === 'verify', 'unverify': verifyDocumentAction === 'unverify'}">
+      <i class="bi" [ngClass]="{'bi-check-circle-fill': verifyDocumentAction === 'verify', 'bi-x-circle-fill': verifyDocumentAction === 'unverify'}"></i>
+      <h3>{{ verifyDocumentAction === 'verify' ? 'Vérification du document' : 'Annulation de la vérification' }}</h3>
+    </div>
+    <div class="verify-document-modal-body">
+      <div class="verify-document-icon">
+        <i class="bi" [ngClass]="{'bi-file-check-fill': verifyDocumentAction === 'verify', 'bi-file-x-fill': verifyDocumentAction === 'unverify'}"></i>
+      </div>
+      <div class="verify-document-message">
+        <p *ngIf="verifyDocumentAction === 'verify'">
+          Êtes-vous sûr de vouloir <strong>vérifier</strong> le document de <strong>{{ documentToVerify?.nomComplet }}</strong> ?
+        </p>
+        <p *ngIf="verifyDocumentAction === 'unverify'">
+          Êtes-vous sûr de vouloir <strong>annuler la vérification</strong> du document de <strong>{{ documentToVerify?.nomComplet }}</strong> ?
+        </p>
+      </div>
+      <div class="document-info-box">
+        <i class="bi bi-file-earmark-text"></i>
+        <span>{{ documentToVerify?.documentName || 'Document' }}</span>
+      </div>
+      <div class="verify-document-warning" *ngIf="verifyDocumentAction === 'verify'">
+        <i class="bi bi-shield-check"></i>
+        <span>La vérification confirme que le document est valide et conforme.</span>
+      </div>
+      <div class="verify-document-warning warning" *ngIf="verifyDocumentAction === 'unverify'">
+        <i class="bi bi-exclamation-triangle"></i>
+        <span>L'annulation de la vérification remettra le document en attente.</span>
+      </div>
+    </div>
+    <div class="verify-document-modal-footer">
+      <button class="btn-cancel-verify" (click)="closeVerifyDocumentModal()">
+        <i class="bi bi-x-lg"></i> Annuler
+      </button>
+      <button class="btn-confirm-verify" (click)="confirmVerifyDocument()" [ngClass]="{'verify': verifyDocumentAction === 'verify', 'unverify': verifyDocumentAction === 'unverify'}">
+        <i class="bi" [ngClass]="{'bi-check-lg': verifyDocumentAction === 'verify', 'bi-arrow-return-left': verifyDocumentAction === 'unverify'}"></i>
+        {{ verifyDocumentAction === 'verify' ? 'Vérifier le document' : 'Annuler la vérification' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= MODAL DE CONFIRMATION SUPPRESSION DOCUMENT ================= -->
+<div *ngIf="showDeleteDocumentModal" class="delete-doc-modal">
+  <div class="delete-doc-modal-card">
+    <div class="delete-doc-modal-header">
+      <i class="bi bi-trash3-fill"></i>
+      <h3>Suppression du document</h3>
+    </div>
+    <div class="delete-doc-modal-body">
+      <div class="delete-doc-icon">
+        <i class="bi bi-file-earmark-x-fill"></i>
+      </div>
+      <div class="delete-doc-message">
+        <p>Êtes-vous sûr de vouloir <strong>supprimer définitivement</strong> le document de <strong>{{ documentToDelete?.nomComplet }}</strong> ?</p>
+      </div>
+      <div class="document-info-box">
+        <i class="bi bi-file-earmark-text"></i>
+        <span>{{ documentToDelete?.documentName || 'Document' }}</span>
+      </div>
+      <div class="delete-doc-warning">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <span>Cette action est irréversible. Le document sera définitivement perdu.</span>
+      </div>
+    </div>
+    <div class="delete-doc-modal-footer">
+      <button class="btn-cancel-delete-doc" (click)="closeDeleteDocumentModal()">
+        <i class="bi bi-x-lg"></i> Annuler
+      </button>
+      <button class="btn-confirm-delete-doc" (click)="confirmDeleteDocument()">
+        <i class="bi bi-trash3"></i> Supprimer définitivement
+      </button>
+    </div>
+  </div>
+</div>

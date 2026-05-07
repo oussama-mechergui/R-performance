@@ -1,0 +1,127 @@
+<div class="layout-container" [class.sidebar-collapsed]="sidebarCollapsed">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo" *ngIf="!sidebarCollapsed">
+        <span class="logo-text">R-Performance</span>
+      </div>
+      <div class="logo-collapsed" *ngIf="sidebarCollapsed">
+        <span class="logo-text">RP</span>
+      </div>
+      <button class="toggle-btn" (click)="toggleSidebar()">
+        {{ sidebarCollapsed ? '→' : '←' }}
+      </button>
+    </div>
+
+    <!-- Athlete Mini Profile - with image support -->
+    <div class="athlete-mini-profile" *ngIf="athlete && !sidebarCollapsed">
+      <div class="athlete-avatar" *ngIf="athlete.imageUrl; else initialsAvatar">
+        <img [src]="athlete.imageUrl" 
+             [alt]="athlete.nomComplet"
+             (error)="onAvatarImageError()"
+             class="avatar-image">
+      </div>
+      <ng-template #initialsAvatar>
+        <div class="athlete-avatar initials">
+          {{ getInitials(athlete.nomComplet) }}
+        </div>
+      </ng-template>
+      <div class="athlete-info">
+        <h4>{{ athlete.nomComplet || 'Athlète' }}</h4>
+        <p>{{ athlete.specialiteAthlete || 'Spécialité non définie' }}</p>
+      </div>
+    </div>
+
+    <!-- Loading state for athlete profile -->
+    <div class="athlete-mini-profile" *ngIf="!athlete && !sidebarCollapsed && loading">
+      <div class="athlete-avatar skeleton-avatar"></div>
+      <div class="athlete-info">
+        <h4 class="skeleton-text">Chargement...</h4>
+        <p class="skeleton-text-small">...</p>
+      </div>
+    </div>
+
+    <div class="athlete-mini-profile collapsed" *ngIf="athlete && sidebarCollapsed">
+      <div class="athlete-avatar" *ngIf="athlete.imageUrl; else collapsedInitialsAvatar">
+        <img [src]="athlete.imageUrl" 
+             [alt]="athlete.nomComplet"
+             (error)="onAvatarImageError()"
+             class="avatar-image">
+      </div>
+      <ng-template #collapsedInitialsAvatar>
+        <div class="athlete-avatar initials">
+          {{ getInitials(athlete.nomComplet) }}
+        </div>
+      </ng-template>
+    </div>
+
+    <div class="athlete-mini-profile collapsed" *ngIf="!athlete && sidebarCollapsed && loading">
+      <div class="athlete-avatar skeleton-avatar"></div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <ul>
+        <!-- DASHBOARD LINK -->
+        <li routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">
+          <a [routerLink]="['./athlete-dashboard']">
+            <span class="nav-icon">📊</span>
+            <span class="nav-label" *ngIf="!sidebarCollapsed">Tableau de bord</span>
+          </a>
+        </li>
+        
+        <!-- SEANCES LINK -->
+        <li routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">
+          <a [routerLink]="['./gestion-seance']">
+            <span class="nav-icon">📅</span>
+            <span class="nav-label" *ngIf="!sidebarCollapsed">Séances</span>
+          </a>
+        </li>
+        
+        <!-- RAPPORTS LINK -->
+        <li routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">
+          <a [routerLink]="['./rapport']">
+            <span class="nav-icon">📄</span>
+            <span class="nav-label" *ngIf="!sidebarCollapsed">Rapports</span>
+          </a>
+        </li>
+        
+        <!-- RETURN TO ATHLETES LINK -->
+        <li>
+          <a (click)="goBackToAthletes()" style="cursor: pointer;">
+            <span class="nav-icon">👥</span>
+            <span class="nav-label" *ngIf="!sidebarCollapsed">Retour aux Athlètes</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+
+    <div class="sidebar-footer">
+      <button class="logout-btn" (click)="logout()">
+        <span class="nav-icon">🚪</span>
+        <span class="nav-label" *ngIf="!sidebarCollapsed">Déconnexion</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <div class="content-header">
+      <h2 *ngIf="athlete && !sidebarCollapsed">
+        <span *ngIf="getCurrentRoute() === 'athlete-dashboard'">📊 Tableau de bord - </span>
+        <span *ngIf="getCurrentRoute() === 'gestion-seance'">📅 Gestion des séances - </span>
+        <span *ngIf="getCurrentRoute() === 'rapport'">📄 Rapports - </span>
+        {{ athlete.nomComplet || 'Athlète' }}
+      </h2>
+      <h2 *ngIf="athlete && sidebarCollapsed">
+        {{ athlete.nomComplet || 'Athlète' }}
+      </h2>
+      <h2 *ngIf="!athlete && loading" class="loading-header">
+        Chargement...
+      </h2>
+    </div>
+    <div class="content-body">
+      <!-- L'ID est automatiquement passé aux composants enfants via la route -->
+      <router-outlet></router-outlet>
+    </div>
+  </main>
+</div>

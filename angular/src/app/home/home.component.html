@@ -1,0 +1,236 @@
+<div class="home-container">
+  <!-- Navbar -->
+  <nav class="navbar" [class.scrolled]="isScrolled">
+    <div class="nav-container">
+      <div class="nav-logo">
+        <img src="assets/images/iconlogin0.png" alt="Logo R-performance">
+        <span>R-performance</span>
+      </div>
+      
+      <div class="nav-menu" [class.active]="isMobileMenuOpen">
+        <a href="#home" (click)="scrollToSection('home', $event)" class="nav-link">Accueil</a>
+        <a href="#about" (click)="scrollToSection('about', $event)" class="nav-link">À propos</a>
+        <a href="#stats" (click)="scrollToSection('stats', $event)" class="nav-link">Statistiques</a>
+        <a href="#features" (click)="scrollToSection('features', $event)" class="nav-link">Fonctionnalités</a>
+        <a href="#contact" (click)="scrollToSection('contact', $event)" class="nav-link">Contact</a>
+      </div>
+
+      <div class="nav-auth">
+        <a routerLink="/login" class="btn-login">Connexion</a>
+        <a routerLink="/signup" class="btn-signup">Inscription</a>
+      </div>
+
+      <div class="menu-toggle" (click)="toggleMobileMenu()">
+        <i class="bi" [class.bi-list]="!isMobileMenuOpen" [class.bi-x]="isMobileMenuOpen"></i>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <section id="home" class="hero-section">
+    <div class="hero-overlay"></div>
+    <div class="hero-content">
+      <h1 class="animate-fade-up">Bienvenue sur <span class="gradient-text">R-performance</span></h1>
+      <p class="animate-fade-up delay-1">La plateforme ultime pour athlètes, entraîneurs et professionnels du sport</p>
+      <div class="hero-buttons animate-fade-up delay-2">
+        <a routerLink="/signup" class="btn-primary">Commencer</a>
+        <a href="#features" class="btn-secondary" (click)="scrollToSection('features', $event)">En savoir plus</a>
+      </div>
+    </div>
+    <div class="hero-shape"></div>
+  </section>
+
+  <!-- About Section -->
+  <section id="about" class="about-section">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-tag">À propos</span>
+        <h2>Révolutionner la gestion sportive</h2>
+        <p>R-performance rassemble athlètes, entraîneurs et personnel médical sur une plateforme unique</p>
+      </div>
+
+      <div class="about-grid">
+        <div class="about-card animate-on-scroll">
+          <div class="card-icon">
+            <i class="bi bi-lightning-charge"></i>
+          </div>
+          <h3>Suivi de performance</h3>
+          <p>Suivez les progrès, analysez les performances et optimisez les résultats avec des analyses avancées</p>
+        </div>
+
+        <div class="about-card animate-on-scroll">
+          <div class="card-icon">
+            <i class="bi bi-people"></i>
+          </div>
+          <h3>Collaboration d'équipe</h3>
+          <p>Communication fluide entre entraîneurs, athlètes et personnel médical</p>
+        </div>
+
+        <div class="about-card animate-on-scroll">
+          <div class="card-icon">
+            <i class="bi bi-calendar-check"></i>
+          </div>
+          <h3>Planification intelligente</h3>
+          <p>Gestion intelligente des séances pour des résultats d'entraînement optimaux</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Statistics Section -->
+  <section id="stats" class="stats-section">
+    <div class="stats-overlay"></div>
+    <div class="container">
+      <div class="stats-grid">
+        <div class="stat-item animate-on-scroll">
+          <div class="stat-number" [attr.data-target]="totalUsers">{{ animatedStats.totalUsers }}</div>
+          <div class="stat-label">Utilisateurs totaux</div>
+        </div>
+        <div class="stat-item animate-on-scroll">
+          <div class="stat-number" [attr.data-target]="totalAthletes">{{ animatedStats.totalAthletes }}</div>
+          <div class="stat-label">Athlètes</div>
+        </div>
+        <div class="stat-item animate-on-scroll">
+          <div class="stat-number" [attr.data-target]="totalCoaches">{{ animatedStats.totalCoaches }}</div>
+          <div class="stat-label">Entraîneurs</div>
+        </div>
+        <div class="stat-item animate-on-scroll">
+          <div class="stat-number" [attr.data-target]="totalStaff">{{ animatedStats.totalStaff }}</div>
+          <div class="stat-label">Personnel médical</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features Section -->
+  <section id="features" class="features-section">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-tag">Fonctionnalités</span>
+        <h2>Tout ce dont vous avez besoin</h2>
+        <p>Des outils puissants conçus pour la gestion sportive moderne</p>
+      </div>
+
+      <div class="features-grid">
+        <div class="feature-card animate-on-scroll">
+          <div class="feature-image">
+            <i class="bi bi-graph-up-arrow"></i>
+          </div>
+          <h3>Analyse de performance</h3>
+          <p>Métriques avancées pour suivre les progrès des athlètes</p>
+        </div>
+
+        <div class="feature-card animate-on-scroll">
+          <div class="feature-image">
+            <i class="bi bi-file-medical"></i>
+          </div>
+          <h3>Dossiers médicaux</h3>
+          <p>Données de santé centralisées pour une meilleure prévention des blessures</p>
+        </div>
+
+        <div class="feature-card animate-on-scroll">
+          <div class="feature-image">
+            <i class="bi bi-chat-dots"></i>
+          </div>
+          <h3>Communication en temps réel</h3>
+          <p>Messagerie instantanée et notifications</p>
+        </div>
+
+        <div class="feature-card animate-on-scroll">
+          <div class="feature-image">
+            <i class="bi bi-journal-bookmark-fill"></i>
+          </div>
+          <h3>Programmes d'entraînement</h3>
+          <p>Plans d'entraînement personnalisables et emplois du temps</p>
+        </div>
+
+        <div class="feature-card animate-on-scroll">
+          <div class="feature-image">
+            <i class="bi bi-shield-check"></i>
+          </div>
+          <h3>Vérification des documents</h3>
+          <p>Gestion sécurisée des documents d'identification</p>
+        </div>
+
+        <div class="feature-card animate-on-scroll">
+          <div class="feature-image">
+            <i class="bi bi-phone"></i>
+          </div>
+          <h3>Compatible mobile</h3>
+          <p>Accès de n'importe où, à tout moment</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Contact Section (full blue card with smaller width and left alignment) -->
+  <section id="contact" class="contact-section">
+    <div class="container">
+      <div class="contact-wrapper-full">
+        <div class="contact-info-full">
+          <span class="section-tag">Contactez-nous</span>
+          <h2>Prenez contact</h2>
+          <p>Des questions ? Nous serions ravis de vous entendre.</p>
+          
+          <div class="contact-details">
+            <div class="info-item">
+              <i class="bi bi-envelope"></i>
+              <div>
+                <h4>Email</h4>
+                <p>contact&#64;r-performance.com</p>
+              </div>
+            </div>
+            
+            <div class="info-item">
+              <i class="bi bi-telephone"></i>
+              <div>
+                <h4>Téléphone</h4>
+                <p>+216 XX XXX XXX</p>
+              </div>
+            </div>
+            
+            <div class="info-item">
+              <i class="bi bi-geo-alt"></i>
+              <div>
+                <h4>Adresse</h4>
+                <p>Tunis, Tunisie</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-content">
+        <div class="footer-brand">
+          <img src="assets/images/iconlogin0.png" alt="R-performance">
+          <h3>R-performance</h3>
+          <p>Au service des athlètes, entraîneurs et professionnels du sport</p>
+        </div>
+        
+        <div class="footer-links">
+          <h4>Liens rapides</h4>
+          <a href="#home" (click)="scrollToSection('home', $event)">Accueil</a>
+          <a href="#about" (click)="scrollToSection('about', $event)">À propos</a>
+          <a href="#features" (click)="scrollToSection('features', $event)">Fonctionnalités</a>
+          <a href="#contact" (click)="scrollToSection('contact', $event)">Contact</a>
+        </div>
+        
+        <div class="footer-contact">
+          <h4>Contact</h4>
+          <p><i class="bi bi-envelope"></i> contact&#64;r-performance.com</p>
+          <p><i class="bi bi-telephone"></i> +216 XX XXX XXX</p>
+          <p><i class="bi bi-geo-alt"></i> Tunis, Tunisie</p>
+        </div>
+      </div>
+      
+      <div class="footer-bottom">
+        <p>&copy; 2025 R-performance. Tous droits réservés.</p>
+      </div>
+    </div>
+  </footer>
+</div>

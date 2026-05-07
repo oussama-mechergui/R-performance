@@ -1,0 +1,364 @@
+/* verify-account.component.css */
+:host {
+  --primary: #1c035b;
+  --secondary: #3498db;
+  --accent: #e74c3c;
+  --bg-glass: rgba(255, 255, 255, 0.95);
+  --radius: 14px;
+  --shadow: 0 15px 40px rgba(0, 0, 0, 0.2);
+  font-family: 'Poppins', 'Segoe UI', sans-serif;
+}
+
+/* RESET */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* BACKGROUND - same as login */
+.verify-container {
+  position: relative;
+  min-height: 100vh;
+  width: 100%;
+  background: linear-gradient(
+      rgba(0, 0, 0, 0.45),
+      rgba(0, 0, 0, 0.45)
+    ),
+    url('/assets/images/loginBackground.png') center/cover no-repeat;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+/* Main content fix */
+.main-content {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.container {
+  width: 100%;
+  max-width: 1200px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* CARD - same as login card */
+.verify-card {
+  width: 100%;
+  max-width: 850px;
+  background: var(--bg-glass);
+  border-radius: var(--radius);
+  padding: 0;
+  box-shadow: var(--shadow);
+  animation: fadeUp 0.6s ease;
+  display: flex;
+  min-height: 450px;
+  overflow: hidden;
+}
+
+/* LEFT SIDE - same style */
+.verify-left {
+  flex: 1;
+  background: linear-gradient(135deg, var(--primary), #2d81f6);
+  border-radius: var(--radius) 0 0 var(--radius);
+  padding: 50px 40px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  color: white;
+}
+
+.verify-logo {
+  width: 120px;
+  height: auto;
+  margin-bottom: 25px;
+  max-width: 100%;
+}
+
+.verify-title {
+  font-size: 32px;
+  font-weight: 700;
+  margin-bottom: 15px;
+  line-height: 1.2;
+}
+
+.verify-description {
+  font-size: 16px;
+  line-height: 1.5;
+  opacity: 0.9;
+  margin-bottom: 35px;
+  max-width: 300px;
+}
+
+/* RIGHT SIDE */
+.verify-right {
+  flex: 1;
+  padding: 50px 40px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.verify-subtitle {
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--primary);
+  margin-bottom: 35px;
+  text-align: center;
+  line-height: 1.2;
+}
+
+/* FORM */
+.verify-form {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.form-group {
+  margin-bottom: 25px;
+}
+
+.form-label {
+  font-weight: 600;
+  color: #444;
+  margin-bottom: 8px;
+  display: block;
+}
+
+/* INPUT */
+.form-control {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  border: 1px solid #ccc;
+  transition: all 0.3s ease;
+  font-size: 16px;
+}
+
+.form-control:focus {
+  border-color: var(--secondary);
+  box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.15);
+  outline: none;
+}
+
+.is-invalid {
+  border-color: var(--accent);
+}
+
+/* BUTTON */
+.verify-btn {
+  width: 100%;
+  padding: 15px;
+  background: linear-gradient(135deg, #3498db, #1c6ed5);
+  color: white;
+  font-size: 18px;
+  font-weight: 600;
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  margin-top: 10px;
+}
+
+.verify-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 25px rgba(52, 152, 219, 0.4);
+}
+
+.verify-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* LOADING */
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: 3px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+/* ERRORS */
+.error-message {
+  color: var(--accent);
+  font-size: 14px;
+  margin-top: 5px;
+}
+
+.error-box {
+  background: #fdecea;
+  color: #c0392b;
+  border: 1px solid #e74c3c;
+  padding: 12px;
+  border-radius: 10px;
+  margin-bottom: 15px;
+  font-size: 14px;
+  text-align: center;
+  animation: fadeUp 0.3s ease;
+}
+
+/* SUCCESS MESSAGE */
+.success-message {
+  color: #27ae60;
+  background-color: #eafaf1;
+  border: 1px solid #27ae60;
+  padding: 12px 15px;
+  border-radius: 12px;
+  margin-bottom: 15px;
+  text-align: center;
+  font-weight: 500;
+  animation: fadeUp 0.5s ease;
+}
+
+/* BACK LINK */
+.back-link {
+  margin-top: 25px;
+  text-align: center;
+}
+
+.back-link-text {
+  color: var(--secondary);
+  font-weight: 500;
+  text-decoration: none;
+  font-size: 14px;
+  transition: all 0.3s ease;
+}
+
+.back-link-text:hover {
+  text-decoration: underline;
+  color: #1c6ed5;
+}
+
+/* ANIMATIONS */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* RESPONSIVE DESIGN */
+@media (max-width: 992px) {
+  .verify-container {
+    padding: 15px;
+  }
+  
+  .verify-card {
+    max-width: 95%;
+    min-height: auto;
+  }
+}
+
+@media (max-width: 768px) {
+  .verify-card {
+    max-width: 420px;
+    flex-direction: column;
+    min-height: auto;
+  }
+  
+  .verify-left {
+    border-radius: var(--radius) var(--radius) 0 0;
+    padding: 35px 30px;
+  }
+  
+  .verify-right {
+    padding: 35px 30px;
+  }
+  
+  .verify-title {
+    font-size: 28px;
+  }
+  
+  .verify-subtitle {
+    font-size: 22px;
+    margin-bottom: 25px;
+  }
+  
+  .verify-description {
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 480px) {
+  .verify-container {
+    padding: 10px;
+  }
+  
+  .verify-card {
+    margin: 0;
+    max-width: 100%;
+  }
+  
+  .verify-left,
+  .verify-right {
+    padding: 25px 20px;
+  }
+  
+  .verify-title {
+    font-size: 24px;
+  }
+  
+  .verify-subtitle {
+    font-size: 20px;
+  }
+  
+  .form-control {
+    padding: 12px 14px;
+    font-size: 15px;
+  }
+  
+  .verify-btn {
+    padding: 13px;
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 360px) {
+  .verify-left,
+  .verify-right {
+    padding: 20px 15px;
+  }
+  
+  .verify-title {
+    font-size: 22px;
+  }
+  
+  .verify-subtitle {
+    font-size: 18px;
+  }
+  
+  .verify-description {
+    font-size: 13px;
+  }
+}

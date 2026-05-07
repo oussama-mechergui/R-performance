@@ -1,0 +1,308 @@
+<div class="auth-container">
+  <!-- BOUTON RETOUR ACCUEIL - Déplacé en dehors de la carte -->
+  <div class="back-to-home">
+    <a routerLink="/home" class="back-home-btn">
+      <i class="bi bi-arrow-left"></i> Retour à l'accueil
+    </a>
+  </div>
+
+  <div class="auth-card">
+    <!-- LEFT -->
+    <div class="auth-left">
+      <h2 *ngIf="!registrationComplete">Rejoignez-nous dès aujourd'hui !</h2>
+      <h2 *ngIf="registrationComplete && !documentUploaded">Étape 2 : Téléchargement du document</h2>
+      <h2 *ngIf="registrationComplete && documentUploaded && !profileImageUploaded">Étape 3 : Photo de profil</h2>
+      <h2 *ngIf="registrationComplete && documentUploaded && profileImageUploaded">Inscription terminée !</h2>
+      
+      <p *ngIf="!registrationComplete">
+        Créez votre compte et rejoignez notre plateforme sportive. 
+        Votre inscription sera examinée par un administrateur.
+      </p>
+      <p *ngIf="registrationComplete && !documentUploaded">
+        Veuillez télécharger votre document d'identité (PDF).
+        Cela nous aidera à vérifier votre identité.
+      </p>
+      <p *ngIf="registrationComplete && documentUploaded && !profileImageUploaded">
+        Souhaitez-vous ajouter une photo de profil ? (Optionnel)
+      </p>
+      <p *ngIf="registrationComplete && documentUploaded && profileImageUploaded">
+        Votre compte a été créé avec succès ! 
+        Un administrateur examinera vos documents et activera votre compte.
+      </p>
+
+      <img
+        src="assets/images/iconlogin.png"
+        class="illustration"
+        alt="Illustration sport"
+      />
+    </div>
+
+    <!-- RIGHT -->
+    <div class="auth-right">
+      <!-- STEP 1: REGISTRATION FORM -->
+      <div *ngIf="!registrationComplete">
+        <h3>Inscription</h3>
+
+        <!-- Success Message -->
+        <div *ngIf="successMessage" class="alert alert-success">
+          {{ successMessage }}
+        </div>
+
+        <!-- Error Message -->
+        <div *ngIf="errorMessage" class="alert alert-danger">
+          {{ errorMessage }}
+        </div>
+
+        <form #registerForm="ngForm" (ngSubmit)="onRegister(registerForm)">
+          <div class="input-box">
+            <i class="bi bi-person"></i>
+            <input
+              type="text"
+              placeholder="Nom complet"
+              name="nomComplet"
+              [(ngModel)]="registerData.nomComplet"
+              required
+              #nomComplet="ngModel"
+            />
+            <div *ngIf="registerForm.submitted && nomComplet.invalid" class="error-text">
+              Le nom complet est requis
+            </div>
+          </div>
+
+          <div class="input-box">
+            <i class="bi bi-envelope"></i>
+            <input
+              type="email"
+              placeholder="Email"
+              name="email"
+              [(ngModel)]="registerData.email"
+              required
+              email
+              #email="ngModel"
+            />
+            <div *ngIf="registerForm.submitted && email.invalid" class="error-text">
+              <div *ngIf="email.errors?.['required']">L'email est requis</div>
+              <div *ngIf="email.errors?.['email']">Email invalide</div>
+            </div>
+          </div>
+
+          <div class="input-box password-field">
+            <i class="bi bi-lock"></i>
+            <input
+              [type]="showPassword ? 'text' : 'password'"
+              placeholder="Mot de passe"
+              name="motDePass"
+              [(ngModel)]="registerData.motDePass"
+              required
+              (input)="onPasswordInput($event)"
+              (blur)="onPasswordBlur()"
+              #motDePass="ngModel"
+            />
+            <button 
+              type="button"
+              class="toggle-password-btn"
+              (click)="togglePasswordVisibility()"
+            >
+              <i [class]="showPassword ? 'bi bi-eye-slash' : 'bi bi-eye'"></i>
+            </button>
+            
+            <div *ngIf="registerForm.submitted && motDePass.invalid" class="error-text">
+              Le mot de passe est requis
+            </div>
+            
+            <!-- Password validation messages -->
+            <div class="password-requirements" *ngIf="showPasswordRequirements">
+              <div class="password-requirement" [class.valid]="hasMinLength">
+                <i class="bi" [ngClass]="hasMinLength ? 'bi-check-circle-fill' : 'bi-x-circle-fill'"></i>
+                12 caractères minimum
+              </div>
+              <div class="password-requirement" [class.valid]="hasThreeDigits">
+                <i class="bi" [ngClass]="hasThreeDigits ? 'bi-check-circle-fill' : 'bi-x-circle-fill'"></i>
+                Au moins 3 chiffres
+              </div>
+              <div class="password-requirement" [class.valid]="hasSpecialChar">
+                <i class="bi" [ngClass]="hasSpecialChar ? 'bi-check-circle-fill' : 'bi-x-circle-fill'"></i>
+                Au moins 1 caractère spécial
+              </div>
+            </div>
+            
+            <!-- All requirements met message -->
+            <div *ngIf="showPasswordRequirements && isPasswordValid()" class="password-valid-message">
+              <i class="bi bi-check-circle-fill"></i>
+              Mot de passe valide
+            </div>
+          </div>
+
+          <button 
+            class="btn-main" 
+            type="submit" 
+            [disabled]="isLoading"
+          >
+            <span *ngIf="!isLoading">CRÉER UN COMPTE</span>
+            <span *ngIf="isLoading" class="spinner-border spinner-border-sm"></span>
+          </button>
+        </form>
+      </div>
+
+      <!-- STEP 2: UPLOAD DOCUMENT -->
+      <div *ngIf="registrationComplete && !documentUploaded">
+        <h3>Téléchargement du document</h3>
+
+        <!-- Error Message -->
+        <div *ngIf="errorMessage" class="alert alert-danger">
+          {{ errorMessage }}
+        </div>
+
+        <!-- Success Message -->
+        <div *ngIf="successMessage" class="alert alert-success">
+          {{ successMessage }}
+        </div>
+
+        <div class="input-box file-upload">
+          <i class="bi bi-file-pdf"></i>
+          <div class="file-input-wrapper">
+            <input
+              type="file"
+              accept=".pdf"
+              (change)="onFileSelected($event, 'document')"
+              #fileInput
+              id="documentFile"
+            />
+            <label for="documentFile" class="file-label">
+              <i class="bi bi-cloud-upload"></i> 
+              {{ selectedFile ? 'Changer le fichier' : 'Choisir un fichier PDF' }}
+            </label>
+          </div>
+          
+          <!-- Selected file info -->
+          <div *ngIf="selectedFile" class="file-info">
+            <i class="bi bi-file-pdf"></i>
+            <span class="file-name">{{ selectedFile.name }}</span>
+            <span class="file-size">({{ formatFileSize(selectedFile.size) }})</span>
+            <button type="button" class="remove-file" (click)="removeFile('document')">
+              <i class="bi bi-x"></i>
+            </button>
+          </div>
+          
+          <small class="form-text text-muted">
+            Format accepté : PDF (max 10 Mo)
+          </small>
+        </div>
+
+        <div style="display: flex; gap: 10px; margin-top: 20px;">
+          <button 
+            class="btn-main" 
+            style="flex: 1;"
+            (click)="uploadDocument()" 
+            [disabled]="!selectedFile || isLoading"
+          >
+            <span *ngIf="!isLoading">TÉLÉCHARGER</span>
+            <span *ngIf="isLoading" class="spinner-border spinner-border-sm"></span>
+          </button>
+          
+          <button 
+            class="btn-main" 
+            style="flex: 1; background: #6c757d;"
+            (click)="goBack()"
+            [disabled]="isLoading"
+          >
+            RETOUR
+          </button>
+        </div>
+      </div>
+
+      <!-- STEP 3: UPLOAD PROFILE IMAGE (OPTIONAL) -->
+      <div *ngIf="registrationComplete && documentUploaded && !profileImageUploaded">
+        <h3>Photo de profil (Optionnel)</h3>
+
+        <!-- Error Message -->
+        <div *ngIf="errorMessage" class="alert alert-danger">
+          {{ errorMessage }}
+        </div>
+
+        <!-- Success Message -->
+        <div *ngIf="successMessage" class="alert alert-success">
+          {{ successMessage }}
+        </div>
+
+        <div class="input-box file-upload">
+          <i class="bi bi-image"></i>
+          <div class="file-input-wrapper">
+            <input
+              type="file"
+              accept="image/*"
+              (change)="onFileSelected($event, 'image')"
+              id="profileImage"
+            />
+            <label for="profileImage" class="file-label">
+              <i class="bi bi-cloud-upload"></i> 
+              {{ selectedImage ? 'Changer l\'image' : 'Choisir une photo de profil' }}
+            </label>
+          </div>
+          
+          <!-- Selected file info -->
+          <div *ngIf="selectedImage" class="file-info">
+            <i class="bi bi-image"></i>
+            <span class="file-name">{{ selectedImage.name }}</span>
+            <span class="file-size">({{ formatFileSize(selectedImage.size) }})</span>
+            <button type="button" class="remove-file" (click)="removeFile('image')">
+              <i class="bi bi-x"></i>
+            </button>
+          </div>
+          
+          <small class="form-text text-muted">
+            Formats acceptés : JPG, PNG, GIF (max 5 Mo)
+          </small>
+        </div>
+
+        <div style="display: flex; gap: 10px; margin-top: 20px;">
+          <button 
+            class="btn-main" 
+            style="flex: 1;"
+            (click)="uploadProfileImage()" 
+            [disabled]="!selectedImage || isLoading"
+          >
+            <span *ngIf="!isLoading">TÉLÉCHARGER</span>
+            <span *ngIf="isLoading" class="spinner-border spinner-border-sm"></span>
+          </button>
+          
+          <button 
+            class="btn-main" 
+            style="flex: 1; background: #28a745;"
+            (click)="skipProfileImage()"
+            [disabled]="isLoading"
+          >
+            IGNORER
+          </button>
+        </div>
+      </div>
+
+      <!-- STEP 4: REGISTRATION COMPLETE -->
+      <div *ngIf="registrationComplete && documentUploaded && profileImageUploaded">
+        <h3>Inscription terminée !</h3>
+
+        <div class="alert alert-success" style="margin: 20px 0;">
+          <i class="bi bi-check-circle-fill" style="margin-right: 10px;"></i>
+          Votre compte a été créé avec succès !
+        </div>
+
+        <p style="margin-bottom: 20px;">
+          Un administrateur examinera vos documents et activera votre compte. 
+          Vous recevrez un email une fois votre compte activé.
+        </p>
+
+        <button 
+          class="btn-main" 
+          (click)="finishRegistration()"
+        >
+          ALLER À LA CONNEXION
+        </button>
+      </div>
+
+      <!-- Login link (only on first step) -->
+      <div class="login-link-text" *ngIf="!registrationComplete">
+        Déjà un compte ? <a routerLink="/login" class="login-text-link">Se connecter</a>
+      </div>
+    </div>
+  </div>
+</div>

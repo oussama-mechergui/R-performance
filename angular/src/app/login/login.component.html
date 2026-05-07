@@ -1,0 +1,186 @@
+<div class="login-container">
+  <main class="main-content">
+    <div class="container">
+      <div class="login-card">
+
+        <!-- BOUTON RETOUR ACCUEIL - Ajouté en haut à gauche -->
+        <div class="back-to-home">
+          <a routerLink="/home" class="back-home-btn">
+            <i class="bi bi-arrow-left"></i> Retour à l'accueil
+          </a>
+        </div>
+        
+        <!-- LEFT SIDE: LOGO & DESCRIPTION -->
+        <div class="login-left">
+          <img src="assets/images/iconlogin0.png" alt="Logo Plateforme Sportive" class="login-logo"/>
+          <h2 class="login-title">Déjà des nôtres ?</h2>
+          <p class="login-description">
+            Rejoignez notre plateforme sportive et gérez facilement athlètes,
+            entraîneurs et personnel médical.
+          </p>
+          <div class="signup-link-container">
+            <a routerLink="/signup" class="signup-link">S'inscrire</a>
+          </div>
+        </div>
+
+        <!-- RIGHT SIDE: LOGIN FORM -->
+        <div class="login-right">
+          <h2 class="login-subtitle">Connexion à la plateforme</h2>
+
+          <!-- Message de succès -->
+          <div *ngIf="forgotSuccessMessage" class="success-message">
+            {{ forgotSuccessMessage }}
+          </div>
+
+          <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-form">
+            <!-- EMAIL -->
+            <div class="form-group">
+              <label for="email" class="form-label">Email</label>
+              <input type="email" id="email" formControlName="email" class="form-control"
+                placeholder="exemple@gmail.com" [class.is-invalid]="submitted && f['email'].errors"/>
+              <div *ngIf="submitted && f['email'].errors" class="error-message">
+                <div *ngIf="f['email'].errors['required']">L'email est requis</div>
+                <div *ngIf="f['email'].errors['email']">Veuillez entrer un email valide</div>
+              </div>
+            </div>
+
+            <!-- PASSWORD -->
+            <div class="form-group">
+              <label for="password" class="form-label">Mot de passe</label>
+              <div class="password-input-container">
+                <input [type]="showPassword ? 'text' : 'password'" id="password" formControlName="password"
+                  class="form-control password-input" placeholder="********"
+                  [class.is-invalid]="submitted && f['password'].errors"
+                  (input)="onPasswordInput($event)"
+                  (blur)="onPasswordBlur()"/>
+                <button type="button" class="toggle-password-btn" (click)="togglePasswordVisibility()">
+                  {{ showPassword ? '👁️' : '👁️‍🗨️' }}
+                </button>
+              </div>
+              
+              <!-- Password validation messages - chaque critère disparaît quand il est validé -->
+              <div class="password-requirements" *ngIf="showPasswordRequirements && !isPasswordValid()">
+                <!-- 12 caractères - disparaît quand validé -->
+                <div class="password-requirement" *ngIf="!hasMinLength">
+                  <i class="bi bi-x-circle-fill"></i>
+                  12 caractères
+                </div>
+                
+                <!-- 3 chiffres - disparaît quand validé -->
+                <div class="password-requirement" *ngIf="!hasThreeDigits">
+                  <i class="bi bi-x-circle-fill"></i>
+                  Au moins 3 chiffres
+                </div>
+                
+                <!-- 1 caractère spécial - disparaît quand validé -->
+                <div class="password-requirement" *ngIf="!hasSpecialChar">
+                  <i class="bi bi-x-circle-fill"></i>
+                  Au moins 1 caractère spécial
+                </div>
+              </div>
+              
+              <!-- Message quand le mot de passe est valide - apparaît seulement quand tout est OK -->
+              <div *ngIf="showPasswordRequirements && isPasswordValid()" class="password-valid-message">
+                <i class="bi bi-check-circle-fill"></i>
+                Mot de passe valide
+              </div>
+              
+              <!-- Error message from validation -->
+              <div *ngIf="submitted && f['password'].errors" class="error-message">
+                <div *ngIf="f['password'].errors['required']">Le mot de passe est requis</div>
+              </div>
+            </div>
+
+            <!-- BACKEND ERROR -->
+            <div *ngIf="errorMessage" class="error-message" style="text-align: center; margin-bottom: 15px;">
+              {{ errorMessage }}
+            </div>
+
+            <!-- BUTTON -->
+            <button type="submit" class="login-btn" [disabled]="isLoading">
+              <span *ngIf="!isLoading">Se connecter</span>
+              <span *ngIf="isLoading" class="loading">
+                <span class="spinner"></span> Connexion...
+              </span>
+            </button>
+
+            <!-- FORGOT PASSWORD & SIGNUP LINK -->
+            <div class="forgot-password">
+              <a href="#" class="forgot-password-link"
+                (click)="openForgotModal(); $event.preventDefault()">
+                Mot de passe oublié ?
+              </a>
+              <br/>
+              <div class="signup-link-text">
+                Pas de compte ? <a routerLink="/signup" class="signup-text-link">S'inscrire</a>
+              </div>
+            </div>
+          </form>
+        </div>
+
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- FORGOT PASSWORD MODAL -->
+<div *ngIf="showForgotModal" class="modal-overlay">
+  <div class="forgot-card">
+    <h3>Réinitialisation mot de passe</h3>
+
+    <!-- BACKEND ERROR -->
+    <div *ngIf="modalErrorMessage" class="error-box">
+      {{ modalErrorMessage }}
+    </div>
+
+    <form [formGroup]="forgotForm">
+
+      <div class="form-group">
+        <label>Email</label>
+        <input
+          type="email"
+          formControlName="email"
+          class="form-control"
+          placeholder="exemple@gmail.com"
+          [class.is-invalid]="ff['email'].touched && ff['email'].invalid"
+        />
+
+        <!-- VALIDATION ERROR -->
+        <div *ngIf="ff['email'].touched && ff['email'].errors"
+             class="error-message">
+
+          <div *ngIf="ff['email'].errors['required']">
+            L'email est requis
+          </div>
+
+          <div *ngIf="ff['email'].errors['email']">
+            Email invalide
+          </div>
+
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="confirm-btn"
+        (click)="confirmForgotPassword()"
+        [disabled]="modalIsLoading">
+
+        <span *ngIf="!modalIsLoading">Confirmer</span>
+
+        <span *ngIf="modalIsLoading" class="loading">
+          <span class="spinner"></span> Envoi...
+        </span>
+
+      </button>
+
+      <button
+        type="button"
+        class="cancel-btn"
+        (click)="closeForgotModal()">
+        Annuler
+      </button>
+
+    </form>
+  </div>
+</div>

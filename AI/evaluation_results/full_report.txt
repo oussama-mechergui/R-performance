@@ -1,0 +1,21 @@
+MODEL PERFORMANCE EVALUATION REPORT
+==================================================
+
+Body Fat %MG:
+  MAE  = 1.460
+  RMSE = 1.838
+  R²   = 0.6225
+  MAPE = 11.1%
+
+VMA:
+  MAE  = 0.873
+  RMSE = 1.002
+  R²   = 0.7271
+  MAPE = 5.3%
+
+VO2max:
+  MAE  = 0.664
+  RMSE = 0.837
+  R²   = 0.9636
+  MAPE = 1.3%
+

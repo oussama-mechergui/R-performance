@@ -1,0 +1,191 @@
+<div class="staff-athletes-container">
+  <!-- Header -->
+  <div class="page-header">
+    <div class="header-content">
+      <h1>
+        <i class="fas fa-users"></i>
+        Athlètes par Coach
+      </h1>
+      <p class="subtitle">Visualisez tous les athlètes assignés aux coaches sous votre supervision</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn-refresh" (click)="refresh()" [disabled]="loading">
+        <i class="fas fa-sync-alt" [class.spinning]="loading"></i>
+        Actualiser
+      </button>
+    </div>
+  </div>
+
+  <!-- Stats Cards -->
+  <div class="stats-grid" *ngIf="!loading && coaches.length > 0">
+    <div class="stat-card">
+      <div class="stat-icon coaches-icon">
+        <i class="fas fa-chalkboard-user"></i>
+      </div>
+      <div class="stat-info">
+        <h3>{{ coaches.length }}</h3>
+        <p>Coaches</p>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon athletes-icon">
+        <i class="fas fa-running"></i>
+      </div>
+      <div class="stat-info">
+        <h3>{{ getTotalAthletesCount() }}</h3>
+        <p>Athlètes</p>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" [ngClass]="getSpecialtyIconClass(staffSpecialty)">
+        <i [class]="getSpecialtyIcon(staffSpecialty)"></i>
+      </div>
+      <div class="stat-info">
+        <div class="specialty-badge-large">
+          <i [class]="getSpecialtyIcon(staffSpecialty)"></i>
+          <span>{{ staffSpecialty || 'N/A' }}</span>
+        </div>
+        <p>Votre Spécialité</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Search Bar -->
+  <div class="search-bar" *ngIf="!loading && coaches.length > 0">
+    <div class="search-input-wrapper">
+      <i class="fas fa-search"></i>
+      <input 
+        type="text" 
+        [(ngModel)]="searchTerm" 
+        placeholder="Rechercher un coach ou un athlète..."
+        class="search-input"
+      >
+      <button *ngIf="searchTerm" class="clear-search" (click)="searchTerm = ''">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div class="loading-state" *ngIf="loading">
+    <div class="spinner"></div>
+    <p>Chargement des données...</p>
+  </div>
+
+  <!-- Error State -->
+  <div class="error-state" *ngIf="errorMessage && !loading">
+    <i class="fas fa-exclamation-triangle"></i>
+    <p>{{ errorMessage }}</p>
+    <button class="btn-retry" (click)="loadData()">Réessayer</button>
+  </div>
+
+  <!-- Empty State -->
+  <div class="empty-state" *ngIf="!loading && !errorMessage && coaches.length === 0">
+    <i class="fas fa-user-friends"></i>
+    <h3>Aucun coach assigné</h3>
+    <p>Aucun coach avec la spécialité "{{ staffSpecialty }}" n'est actuellement assigné à votre staff.</p>
+  </div>
+
+  <!-- Coaches List -->
+  <div class="coaches-list" *ngIf="!loading && coaches.length > 0">
+    <div 
+      class="coach-card" 
+      *ngFor="let coach of getFilteredCoaches()"
+      [class.expanded]="expandedCoachId === coach.id"
+    >
+      <!-- Coach Header -->
+      <div class="coach-header" (click)="toggleCoach(coach.id)">
+        <div class="coach-avatar">
+          <img 
+            [src]="getProfileImageUrl(coach.imageUrl)" 
+            [alt]="coach.nomComplet"
+            class="avatar-img"
+            onerror="this.src='assets/default-avatar.png'"
+          >
+        </div>
+        <div class="coach-info">
+          <div class="coach-name">{{ coach.nomComplet }}</div>
+          <div class="coach-specialty">
+            <span class="badge specialty-badge">
+              <i [class]="getSpecialtyIcon(coach.specialiteCoach)"></i>
+              {{ coach.specialiteCoach }}
+            </span>
+            <span class="athlete-count">
+              <i class="fas fa-users"></i>
+              {{ coach.athletes.length }} athlète{{ coach.athletes.length > 1 ? 's' : '' }}
+            </span>
+          </div>
+        </div>
+        <div class="coach-toggle">
+          <i class="fas" [class.fa-chevron-down]="expandedCoachId !== coach.id" [class.fa-chevron-up]="expandedCoachId === coach.id"></i>
+        </div>
+      </div>
+
+      <!-- Athletes Table (expanded) -->
+      <div class="coach-athletes" *ngIf="expandedCoachId === coach.id">
+        <div class="athletes-table-wrapper">
+          <table class="athletes-table">
+            <thead>
+              <tr>
+                <th>N°</th>
+                <th>Athlète</th>
+                <th>Email</th>
+                <th>Spécialité</th>
+                <th>Code</th>
+                <th>Statut</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let athlete of coach.athletes; let i = index">
+                <td class="index-cell">{{ i + 1 }}</td>
+                <td class="athlete-name-cell">
+                  <div class="athlete-name">
+                    <img 
+                      [src]="getProfileImageUrl(athlete.imageUrl)" 
+                      [alt]="athlete.nomComplet"
+                      class="athlete-avatar-img"
+                      onerror="this.src='assets/default-avatar.png'"
+                    >
+                    <span>{{ athlete.nomComplet }}</span>
+                  </div>
+                </td>
+                <td class="athlete-email">{{ athlete.email }}</td>
+                <td>
+                  <span class="badge specialty-badge small">
+                    <i [class]="getSpecialtyIcon(athlete.specialiteAthlete)"></i>
+                    {{ athlete.specialiteAthlete }}
+                  </span>
+                </td>
+                <td>
+                  <span class="code-badge">
+                    <i class="fas fa-id-card"></i>
+                    {{ athlete.codeAthlete }}
+                  </span>
+                </td>
+                <td>
+                  <span class="status-badge" [class.active]="athlete.active" [class.inactive]="!athlete.active">
+                    <i class="fas" [class.fa-check-circle]="athlete.active" [class.fa-times-circle]="!athlete.active"></i>
+                    {{ athlete.active ? 'Actif' : 'Inactif' }}
+                  </span>
+                </td>
+                <td>
+                  <button class="btn-details" (click)="viewAthleteDetails(athlete.id)">
+                    <i class="fas fa-eye"></i>
+                    Détails
+                  </button>
+                </td>
+              </tr>
+              <tr *ngIf="coach.athletes.length === 0">
+                <td colspan="7" class="no-data-cell">
+                  <i class="fas fa-info-circle"></i>
+                  Aucun athlète assigné à ce coach
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,103 @@
+<div class="upload-container">
+  <div class="upload-header">
+    <h2>Importation des données athlètes</h2>
+    <p class="subtitle">Support Excel, PDF, Word, Images, JSON, TXT</p>
+  </div>
+
+  <div class="upload-card">
+    <!-- Formulaire -->
+    <form [formGroup]="uploadForm" (ngSubmit)="onSubmit()" *ngIf="!processing && !result">
+      <div class="form-group">
+        <label for="saison">Saison</label>
+        <select id="saison" formControlName="saison" class="form-control">
+          <option value="2024/2025">2024/2025</option>
+          <option value="2025/2026">2025/2026</option>
+          <option value="2026/2027">2026/2027</option>
+        </select>
+      </div>
+
+      <div class="file-upload-area" 
+           [class.dragover]="isDragover" 
+           (dragover)="onDragOver($event)"
+           (dragleave)="onDragLeave($event)"
+           (drop)="onDrop($event)">
+        
+        <input type="file" id="file" (change)="onFileChange($event)" hidden #fileInput>
+        
+        <div class="upload-icon">
+          <i class="bi bi-cloud-upload"></i>
+        </div>
+        
+        <h3 *ngIf="!selectedFile">Glissez votre fichier ici ou</h3>
+        <div *ngIf="selectedFile" class="file-info">
+          <i class="bi bi-file-earmark-text"></i>
+          <span class="file-name">{{ selectedFile.name }}</span>
+          <span class="file-size">({{ (selectedFile.size / 1024 / 1024).toFixed(2) }} Mo)</span>
+          <button type="button" class="remove-file" (click)="removeFile($event)">
+            <i class="bi bi-x-circle"></i>
+          </button>
+        </div>
+        
+        <button type="button" class="browse-btn" (click)="fileInput.click()">
+          {{ selectedFile ? 'Changer' : 'Parcourir' }}
+        </button>
+        
+        <p class="file-hint">Formats: Excel, PDF, Word, Images, JSON, TXT (max 50Mo)</p>
+      </div>
+
+      <div *ngIf="errorMessage" class="error-message">
+        <i class="bi bi-exclamation-triangle"></i> {{ errorMessage }}
+      </div>
+
+      <button type="submit" class="submit-btn" [disabled]="!selectedFile || processing">
+        Analyser et importer
+      </button>
+    </form>
+
+    <!-- Progression -->
+    <div *ngIf="processing" class="progress-step">
+      <div class="step-icon uploading">
+        <i class="bi bi-cloud-upload"></i>
+      </div>
+      <h3>Traitement en cours...</h3>
+      <div class="progress-bar-container">
+        <div class="progress-bar" [style.width.%]="uploadProgress"></div>
+      </div>
+      <p>{{ uploadProgress }}%</p>
+    </div>
+
+    <!-- Résultats -->
+    <div *ngIf="result" class="result-container">
+      <!-- Message de succès stylé -->
+      <div class="success-card" *ngIf="successMessage">
+        <div class="success-icon">
+          <i class="bi bi-check-circle-fill"></i>
+        </div>
+        <div class="success-content">
+          <h3 class="success-title">Importation réussie !</h3>
+          <p class="success-message-text">{{ successMessage }}</p>
+        </div>
+      </div>
+      
+      <div class="error-message" *ngIf="errorMessage">
+        <i class="bi bi-exclamation-triangle"></i> {{ errorMessage }}
+      </div>
+
+      <!-- Message si pas de graphiques -->
+      <div class="empty-state" *ngIf="graphiques.length === 0 && result.success">
+        <i class="bi bi-bar-chart"></i>
+        <p>Aucun graphique disponible</p>
+      </div>
+
+      <!-- Actions -->
+      <div class="actions">
+        <button class="btn-primary" (click)="viewResults()" *ngIf="result.saved && result.saved.length">
+          Voir les détails
+        </button>
+        <button class="btn-secondary" (click)="resetForm()">
+          Nouvel import
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

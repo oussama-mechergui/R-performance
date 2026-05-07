@@ -1,0 +1,12 @@
+Recommender Priority — Classification Report
+==================================================
+              precision    recall  f1-score   support
+
+       Haute       1.00      1.00      1.00         4
+     Moyenne       1.00      0.80      0.89         5
+       Basse       0.50      1.00      0.67         1
+
+    accuracy                           0.90        10
+   macro avg       0.83      0.93      0.85        10
+weighted avg       0.95      0.90      0.91        10
+

@@ -1,0 +1,10 @@
+.staff-layout {
+  display: flex;
+}
+
+.staff-content {
+  margin-left: 240px;
+  width: calc(100% - 240px);
+  min-height: 100vh;
+  background: #f8fafc;
+}

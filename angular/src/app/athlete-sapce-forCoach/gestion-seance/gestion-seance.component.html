@@ -1,0 +1,295 @@
+<!-- gestion-seance.component.html -->
+<div class="seance-container">
+  <!-- Header with back button and athlete info -->
+  <div class="header">
+    <button class="back-btn" (click)="goBack()">
+      ←
+    </button>
+    <div class="athlete-info" *ngIf="athlete">
+      <h1 class="page-title">
+        Gestion des Séances - {{ athlete.nomComplet }}
+      </h1>
+      <p class="athlete-detail">
+        <span class="specialty">{{ athlete.specialiteAthlete }}</span>
+        <span class="code" *ngIf="athlete.codeAthlete">Code : {{ athlete.codeAthlete }}</span>
+        <span class="email-info" *ngIf="athlete.email">📧 {{ athlete.email }}</span>
+      </p>
+    </div>
+  </div>
+
+  <!-- Filter and action buttons -->
+  <div class="action-bar">
+    <div class="filter-section">
+      <label for="filterType">Filtrer par type :</label>
+      <select id="filterType" [(ngModel)]="filterType" class="filter-select">
+        <option value="ALL">Tous les types</option>
+        <option *ngFor="let type of seanceTypes" [value]="type">{{ type }}</option>
+      </select>
+    </div>
+    <div class="action-buttons">
+      <button class="btn secondary" (click)="openEmailModal()" [disabled]="seances.length === 0">
+        📧 Envoyer le planning
+      </button>
+      <button class="btn primary" (click)="openCreateModal()">
+        + Nouvelle Séance
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading spinner -->
+  <div *ngIf="loading" class="loading-spinner">
+    Chargement des séances...
+  </div>
+
+  <!-- Empty state -->
+  <div *ngIf="!loading && filteredSeances.length === 0" class="empty-state">
+    <p>Aucune séance trouvée pour cet athlète.</p>
+    <button class="btn primary" (click)="openCreateModal()">Créer la première séance</button>
+  </div>
+
+  <!-- Seances grid -->
+  <div *ngIf="!loading && filteredSeances.length > 0" class="seances-grid">
+    <div *ngFor="let seance of filteredSeances" class="seance-card" 
+         [class.completed]="seance.completed">
+      <div class="seance-header">
+        <h3 class="seance-title">{{ seance.titre }}</h3>
+        <span class="seance-type">{{ seance.typeSeance }}</span>
+      </div>
+      
+      <div class="seance-details">
+        <div class="detail-item">
+          <span class="label">Date :</span>
+          <span class="value">{{ formatDate(seance.date) }}</span>
+        </div>
+        <div class="detail-item">
+          <span class="label">Heure :</span>
+          <span class="value">{{ seance.heure || '-' }}</span>
+        </div>
+        <div class="detail-item">
+          <span class="label">Durée :</span>
+          <span class="value">{{ seance.duree }} min</span>
+        </div>
+        <div class="detail-item">
+          <span class="label">Intensité :</span>
+          <span class="value" [style.color]="getIntensityColor(seance.intensite)">
+            {{ seance.intensite }}%
+          </span>
+        </div>
+      </div>
+
+      <div class="seance-exercises" *ngIf="seance.exercices && seance.exercices.length > 0">
+        <span class="label">Exercices :</span>
+        <span class="value">{{ getExercisesString(seance.exercices) }}</span>
+      </div>
+
+      <div class="seance-notes" *ngIf="seance.notes">
+        <span class="label">Notes :</span>
+        <p class="notes-text">{{ seance.notes }}</p>
+      </div>
+
+      <div class="seance-footer">
+        <div class="status">
+          <label class="checkbox-container">
+            <input type="checkbox" 
+                   [checked]="seance.completed" 
+                   (change)="toggleComplete(seance)">
+            <span class="checkmark"></span>
+            Terminée
+          </label>
+        </div>
+        <div class="actions">
+          <button class="btn-icon edit" (click)="openEditModal(seance)" title="Modifier">
+            ✏️
+          </button>
+          <button class="btn-icon delete" (click)="openDeleteModal(seance)" title="Supprimer">
+            🗑️
+          </button>
+        </div>
+      </div>
+
+      <div class="completed-badge" *ngIf="seance.completed">✓</div>
+    </div>
+  </div>
+</div>
+
+<!-- Create/Edit Modal -->
+<div *ngIf="editMode" class="modal-overlay">
+  <div class="modal-card">
+    <h2 class="modal-title">
+      {{ selectedSeance.idSeanceEntrainement ? 'Modifier' : 'Nouvelle' }} Séance
+    </h2>
+
+    <div class="form-group">
+      <label>Titre *</label>
+      <input type="text" [(ngModel)]="selectedSeance.titre" placeholder="Ex: Séance cardio matinale">
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Date *</label>
+        <input type="date" [(ngModel)]="selectedSeance.date">
+      </div>
+      <div class="form-group">
+        <label>Heure</label>
+        <input type="time" [(ngModel)]="selectedSeance.heure">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Durée (minutes) *</label>
+        <input type="number" [(ngModel)]="selectedSeance.duree" min="1" max="480">
+      </div>
+      <div class="form-group">
+        <label>Intensité (%) *</label>
+        <input type="number" [(ngModel)]="selectedSeance.intensite" min="0" max="100">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Type de séance *</label>
+      <select [(ngModel)]="selectedSeance.typeSeance">
+        <option value="Cardio">Cardio</option>
+        <option value="Renforcement">Renforcement</option>
+        <option value="Étirement">Étirement</option>
+        <option value="Récupération">Récupération</option>
+        <option value="Technique">Technique</option>
+        <option value="Autre">Autre</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Exercices (séparés par des virgules)</label>
+      <input type="text" 
+             [value]="exercisesString"
+             (input)="updateExercises($event)"
+             placeholder="Ex: Sprint, Pompes, Squats">
+    </div>
+
+    <div class="form-group">
+      <label>Notes</label>
+      <textarea [(ngModel)]="selectedSeance.notes" 
+                rows="3" 
+                placeholder="Instructions supplémentaires..."></textarea>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn primary" (click)="saveSeance()" [disabled]="!selectedSeance.titre || !selectedSeance.date">
+        {{ selectedSeance.idSeanceEntrainement ? 'Mettre à jour' : 'Créer' }}
+      </button>
+      <button class="btn ghost" (click)="cancelEdit()">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div *ngIf="showDeleteModal" class="modal-overlay">
+  <div class="modal-card delete-modal">
+    <div class="delete-modal-icon">
+      <div class="warning-icon">⚠️</div>
+    </div>
+    <h2 class="delete-modal-title">Confirmer la suppression</h2>
+    <p class="delete-modal-message">
+      Êtes-vous sûr de vouloir supprimer la séance <strong>"{{ seanceToDelete?.titre }}"</strong> ?
+    </p>
+    <div class="delete-modal-details" *ngIf="seanceToDelete">
+      <div class="delete-info-row">
+        <span class="delete-label">Date :</span>
+        <span class="delete-value">{{ formatDate(seanceToDelete.date) }}</span>
+      </div>
+      <div class="delete-info-row">
+        <span class="delete-label">Type :</span>
+        <span class="delete-value">{{ seanceToDelete.typeSeance }}</span>
+      </div>
+    </div>
+    <p class="delete-modal-warning">
+      Cette action est irréversible et supprimera définitivement toutes les données associées à cette séance.
+    </p>
+    <div class="delete-modal-actions">
+      <button class="btn delete-confirm-btn" (click)="confirmDelete()" [disabled]="deleting">
+        <span *ngIf="!deleting">🗑️ Supprimer</span>
+        <span *ngIf="deleting">Suppression en cours...</span>
+      </button>
+      <button class="btn cancel-btn" (click)="closeDeleteModal()">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<!-- Email Modal - Styled like the image with email logo and colors -->
+<div *ngIf="showEmailModal" class="modal-overlay">
+  <div class="modal-card email-modal">
+    <h2 class="modal-title">
+      <span class="email-icon">📧</span> Envoyer le planning
+    </h2>
+    
+    <div class="email-modal-content">
+      <!-- Recipient info -->
+      <div class="recipient-info">
+        <p class="recipient-label">Un récapitulatif PDF sera envoyé à</p>
+        <p class="recipient-email">{{ athlete?.email }}</p>
+      </div>
+      
+      <!-- Statistics section with title -->
+      <div class="stats-section">
+        <h3 class="stats-title">RÉSUMÉ DU PLANNING</h3>
+        
+        <div class="stats-grid">
+          <div class="stat-item total">
+            <div class="stat-number">{{ totalSeances }}</div>
+            <div class="stat-label">TOTAL</div>
+          </div>
+          <div class="stat-item completed">
+            <div class="stat-number">{{ completedSeances }}</div>
+            <div class="stat-label">FAIT</div>
+          </div>
+          <div class="stat-item pending">
+            <div class="stat-number">{{ pendingSeances }}</div>
+            <div class="stat-label">À VENIR</div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Date range section -->
+      <div class="date-range-section">
+        <div class="date-group">
+          <label class="date-label">DÉBUT</label>
+          <input type="date" [(ngModel)]="emailStartDate" class="date-input" (change)="isDateRangeValid()">
+        </div>
+        <div class="date-group">
+          <label class="date-label">FIN</label>
+          <input type="date" [(ngModel)]="emailEndDate" class="date-input" (change)="isDateRangeValid()">
+        </div>
+      </div>
+      
+      <!-- Error message for invalid date range -->
+      <p class="date-hint error-hint" *ngIf="emailStartDate && emailEndDate && !isDateRangeValid()" style="color: #ef4444; background: #fef2f2;">
+        ⚠️ La date de fin doit être postérieure ou égale à la date de début
+      </p>
+      
+      <!-- Optional hint -->
+      <p class="date-hint" *ngIf="!emailStartDate || !emailEndDate">
+        📅 Veuillez sélectionner une période (date de début et date de fin)
+      </p>
+      <p class="date-hint" *ngIf="emailStartDate && emailEndDate && isDateRangeValid()">
+        📅 Planning du {{ formatDateForDisplay(emailStartDate) }} au {{ formatDateForDisplay(emailEndDate) }}
+      </p>
+    </div>
+    
+    <div class="modal-actions">
+      <button class="btn send-btn" (click)="sendSeancesPlan()" 
+              [disabled]="sendingEmail || !emailStartDate || !emailEndDate || !isDateRangeValid()">
+        📧 {{ sendingEmail ? 'Envoi en cours...' : 'Envoyer le planning' }}
+      </button>
+      <button class="btn ghost" (click)="closeEmailModal()">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<!-- Notification Messages -->
+<div class="message-container" *ngIf="message.text">
+  <div class="message" [class.success]="message.type === 'success'" 
+                     [class.error]="message.type === 'error'"
+                     [class.info]="message.type === 'info'">
+    {{ message.text }}
+  </div>
+</div>

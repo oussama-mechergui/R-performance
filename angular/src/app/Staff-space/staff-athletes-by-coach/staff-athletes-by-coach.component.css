@@ -1,0 +1,668 @@
+/* Container */
+.staff-athletes-container {
+  padding: 24px;
+  background: linear-gradient(135deg, #f5f7fa 0%, #eef2f6 100%);
+  min-height: calc(100vh - 64px);
+}
+
+/* Page Header */
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 32px;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.header-content h1 {
+  font-size: 28px;
+  font-weight: 700;
+  color: #1a1a2e;
+  margin: 0 0 8px 0;
+  background: linear-gradient(135deg, #1a1a2e 0%, #2d3561 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.header-content h1 i {
+  background: linear-gradient(135deg, #4a6cf7 0%, #6b8cff 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-right: 12px;
+}
+
+.subtitle {
+  color: #6c757d;
+  margin: 0;
+  font-size: 14px;
+}
+
+.btn-refresh {
+  background: white;
+  border: 1px solid #e0e0e0;
+  padding: 10px 20px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  color: #555;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+}
+
+.btn-refresh:hover:not(:disabled) {
+  background: #f8f9fa;
+  border-color: #4a6cf7;
+  color: #4a6cf7;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(74,108,247,0.15);
+}
+
+.btn-refresh:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.spinning {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Stats Grid */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 24px;
+  margin-bottom: 32px;
+}
+
+.stat-card {
+  background: white;
+  border-radius: 16px;
+  padding: 24px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #4a6cf7, #6b8cff);
+}
+
+.stat-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+}
+
+.stat-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 28px;
+}
+
+.coaches-icon {
+  background: linear-gradient(135deg, #4a6cf7 0%, #6b8cff 100%);
+  box-shadow: 0 4px 12px rgba(74,108,247,0.3);
+}
+
+.athletes-icon {
+  background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
+  box-shadow: 0 4px 12px rgba(245,158,11,0.3);
+}
+
+.specialty-icon {
+  background: linear-gradient(135deg, #10b981 0%, #34d399 100%);
+  box-shadow: 0 4px 12px rgba(16,185,129,0.3);
+}
+
+.stat-info h3 {
+  font-size: 32px;
+  font-weight: 700;
+  margin: 0;
+  color: #1a1a2e;
+}
+
+.stat-info p {
+  margin: 4px 0 0;
+  color: #6c757d;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.specialty-badge-large {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(16,185,129,0.1);
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #10b981;
+  margin-bottom: 8px;
+}
+
+.specialty-badge-large i {
+  font-size: 14px;
+}
+
+/* Search Bar */
+.search-bar {
+  margin-bottom: 28px;
+}
+
+.search-input-wrapper {
+  position: relative;
+  max-width: 400px;
+}
+
+.search-input-wrapper i.fa-search {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #adb5bd;
+  font-size: 14px;
+}
+
+.search-input {
+  width: 100%;
+  padding: 12px 16px 12px 44px;
+  border: 1px solid #e0e0e0;
+  border-radius: 12px;
+  font-size: 14px;
+  transition: all 0.3s ease;
+  background: white;
+}
+
+.search-input:focus {
+  outline: none;
+  border-color: #4a6cf7;
+  box-shadow: 0 0 0 3px rgba(74,108,247,0.1);
+}
+
+.clear-search {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #adb5bd;
+  font-size: 14px;
+  transition: color 0.2s;
+}
+
+.clear-search:hover {
+  color: #6c757d;
+}
+
+/* Loading State */
+.loading-state {
+  text-align: center;
+  padding: 80px 20px;
+}
+
+.spinner {
+  width: 50px;
+  height: 50px;
+  border: 4px solid #e0e0e0;
+  border-top-color: #4a6cf7;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin: 0 auto 16px;
+}
+
+.loading-state p {
+  color: #6c757d;
+}
+
+/* Error State */
+.error-state {
+  text-align: center;
+  padding: 80px 20px;
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+}
+
+.error-state i {
+  font-size: 48px;
+  color: #ef4444;
+  margin-bottom: 16px;
+}
+
+.error-state p {
+  color: #6c757d;
+  margin-bottom: 20px;
+}
+
+.btn-retry {
+  background: linear-gradient(135deg, #4a6cf7 0%, #6b8cff 100%);
+  color: white;
+  border: none;
+  padding: 10px 28px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.3s ease;
+}
+
+.btn-retry:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(74,108,247,0.3);
+}
+
+/* Empty State */
+.empty-state {
+  text-align: center;
+  padding: 80px 20px;
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+}
+
+.empty-state i {
+  font-size: 64px;
+  color: #dee2e6;
+  margin-bottom: 16px;
+}
+
+.empty-state h3 {
+  color: #495057;
+  margin-bottom: 8px;
+  font-size: 20px;
+}
+
+.empty-state p {
+  color: #6c757d;
+}
+
+/* Coaches List */
+.coaches-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.coach-card {
+  background: white;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+  transition: all 0.3s ease;
+}
+
+.coach-card:hover {
+  box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+}
+
+.coach-card.expanded {
+  box-shadow: 0 12px 32px rgba(0,0,0,0.12);
+}
+
+.coach-header {
+  display: flex;
+  align-items: center;
+  padding: 20px 24px;
+  cursor: pointer;
+  transition: background 0.3s ease;
+}
+
+.coach-header:hover {
+  background: #f8f9fa;
+}
+
+.coach-avatar {
+  margin-right: 16px;
+}
+
+.avatar-img {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid #4a6cf7;
+  box-shadow: 0 2px 8px rgba(74,108,247,0.2);
+}
+
+.coach-info {
+  flex: 1;
+}
+
+.coach-name {
+  font-size: 18px;
+  font-weight: 600;
+  color: #1a1a2e;
+  margin-bottom: 8px;
+}
+
+.coach-specialty {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.specialty-badge {
+  background: linear-gradient(135deg, #e8f0fe 0%, #dbeafe 100%);
+  color: #4a6cf7;
+}
+
+.athlete-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #6c757d;
+}
+
+.coach-toggle {
+  margin-left: 16px;
+  color: #adb5bd;
+  font-size: 18px;
+  transition: transform 0.3s ease;
+}
+
+.coach-card.expanded .coach-toggle i {
+  transform: rotate(180deg);
+}
+
+/* Athletes Table */
+.coach-athletes {
+  border-top: 1px solid #e9ecef;
+  padding: 0;
+  background: #f8f9fa;
+}
+
+.athletes-table-wrapper {
+  overflow-x: auto;
+}
+
+.athletes-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.athletes-table thead {
+  background: #f1f3f5;
+}
+
+.athletes-table th {
+  text-align: left;
+  padding: 14px 20px;
+  font-weight: 600;
+  font-size: 13px;
+  color: #495057;
+  border-bottom: 1px solid #e9ecef;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.athletes-table td {
+  padding: 14px 20px;
+  font-size: 14px;
+  color: #495057;
+  border-bottom: 1px solid #e9ecef;
+}
+
+.athletes-table tbody tr:hover {
+  background: #ffffff;
+}
+
+.index-cell {
+  width: 50px;
+  color: #adb5bd;
+  font-weight: 500;
+}
+
+.athlete-name-cell {
+  font-weight: 500;
+}
+
+.athlete-name {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.athlete-avatar-img {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #e9ecef;
+}
+
+.athlete-email {
+  color: #6c757d;
+  font-size: 13px;
+}
+
+.badge.small {
+  font-size: 11px;
+  padding: 3px 10px;
+}
+
+.code-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: monospace;
+  background: #e9ecef;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #495057;
+}
+
+.code-badge i {
+  font-size: 11px;
+  color: #6c757d;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.status-badge.active {
+  background: #d4edda;
+  color: #155724;
+}
+
+.status-badge.inactive {
+  background: #f8d7da;
+  color: #721c24;
+}
+
+.no-data-cell {
+  text-align: center;
+  padding: 40px !important;
+  color: #adb5bd;
+}
+
+.no-data-cell i {
+  margin-right: 8px;
+}
+
+/* Button Details */
+.btn-details {
+  background: linear-gradient(135deg, #4a6cf7 0%, #6b8cff 100%);
+  color: white;
+  border: none;
+  padding: 6px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  transition: all 0.3s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-details:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(74,108,247,0.4);
+}
+
+.btn-details i {
+  font-size: 11px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .staff-athletes-container {
+    padding: 16px;
+  }
+  
+  .page-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .stats-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  
+  .stat-card {
+    padding: 16px;
+  }
+  
+  .coach-header {
+    flex-wrap: wrap;
+    padding: 16px;
+  }
+  
+  .coach-info {
+    flex: 1;
+    min-width: 200px;
+  }
+  
+  .athletes-table th,
+  .athletes-table td {
+    padding: 10px 12px;
+  }
+  
+  .athlete-email {
+    max-width: 150px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.coach-card {
+  animation: fadeIn 0.3s ease-out;
+}
+
+.stat-card {
+  animation: fadeIn 0.4s ease-out;
+}
+
+/* ========== ICON STYLES FOR SPECIALTIES ========== */
+
+/* Speciality Icon Container Colors */
+.football-icon {
+  background: linear-gradient(135deg, #10b981 0%, #34d399 100%) !important;
+  box-shadow: 0 4px 12px rgba(16,185,129,0.3) !important;
+}
+
+.basketball-icon {
+  background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%) !important;
+  box-shadow: 0 4px 12px rgba(245,158,11,0.3) !important;
+}
+
+.natation-icon {
+  background: linear-gradient(135deg, #3b82f6 0%, #60a5fa 100%) !important;
+  box-shadow: 0 4px 12px rgba(59,130,246,0.3) !important;
+}
+
+/* Force icons to be visible */
+.specialty-badge i,
+.specialty-badge-large i,
+.stat-icon i {
+  display: inline-block;
+  font-style: normal;
+  font-variant: normal;
+  text-rendering: auto;
+  line-height: 1;
+}
+
+.specialty-badge i {
+  margin-right: 6px;
+  font-size: 12px;
+}
+
+.specialty-badge-large i {
+  margin-right: 8px;
+  font-size: 16px;
+}
+
+.stat-icon i {
+  font-size: 28px;
+  color: white;
+}
+
+/* Hover animations */
+.stat-card:hover .stat-icon i {
+  transform: scale(1.1);
+  transition: transform 0.2s ease;
+}
+
+/* Make sure Font Awesome is loaded */
+@import url('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css');

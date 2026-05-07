@@ -1,0 +1,421 @@
+<div class="profile-container py-5">
+  <div class="card border-0 shadow-sm rounded-4 overflow-hidden" *ngIf="athlete">
+    <!-- Loading State -->
+    <div class="loading-state" *ngIf="isLoading && !athlete">
+      <div class="spinner"></div>
+      <p>Chargement du profil...</p>
+    </div>
+
+    <!-- Profile Content -->
+    <div class="profile-content" *ngIf="!isLoading">
+      <!-- En-tête avec gradient -->
+      <div class="gradient-header p-4">
+        <div class="d-flex justify-content-between align-items-center">
+          <div class="d-flex align-items-center position-relative">
+            <div class="profile-image-wrapper me-3">
+              <div class="avatar-circle">
+                <img [src]="athlete.imageUrl || getAvatarUrl(athlete.nomComplet)" 
+                     alt="Profil" 
+                     class="avatar-image"
+                     (error)="handleImageError($event)">
+              </div>
+              <button class="edit-image-btn" (click)="triggerImageUpload()" *ngIf="!editMode && !isUploadingImage">
+                <i class="bi bi-camera-fill"></i>
+              </button>
+              <div class="edit-image-btn" *ngIf="isUploadingImage">
+                <div class="spinner-border spinner-border-sm" role="status">
+                  <span class="visually-hidden">Chargement...</span>
+                </div>
+              </div>
+            </div>
+            <div class="text-white">
+              <h2 class="mb-1 fw-bold">{{ athlete.nomComplet }}</h2>
+              <p class="mb-0 opacity-75">
+                <i class="bi bi-person-badge me-1"></i>Athlète
+              </p>
+            </div>
+          </div>
+          
+          <button class="btn btn-light rounded-pill px-4" (click)="toggleEdit()" [disabled]="isLoading">
+            <i class="bi bi-pencil-square me-2"></i>
+            {{ editMode ? 'Annuler' : 'Modifier' }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Messages d'alerte -->
+      <div class="px-4 pt-4" *ngIf="successMessage || errorMessage">
+        <div class="alert {{ successMessage ? 'alert-success' : 'alert-danger' }} alert-dismissible fade show rounded-3" role="alert">
+          <i class="bi {{ successMessage ? 'bi-check-circle' : 'bi-exclamation-triangle' }} me-2"></i>
+          {{ successMessage || errorMessage }}
+          <button type="button" class="btn-close" (click)="successMessage=''; errorMessage=''"></button>
+        </div>
+      </div>
+
+      <!-- Formulaire d'édition -->
+      <div class="p-4" *ngIf="editMode">
+        <form [formGroup]="athleteForm" (ngSubmit)="onSave()">
+          <!-- Image Upload Section -->
+          <div class="image-upload-section text-center mb-4">
+            <h4 class="mb-3">Photo de profil</h4>
+            <div class="image-upload-container">
+              <input type="file" 
+                     #fileInput
+                     accept="image/*" 
+                     (change)="onImageSelected($event)"
+                     style="display: none">
+              <div class="image-preview-wrapper">
+                <div class="image-preview" (click)="triggerImageUpload()">
+                  <img [src]="previewImage || athlete.imageUrl || getAvatarUrl(athlete.nomComplet)" 
+                       alt="Aperçu profil"
+                       class="preview-image">
+                  <div class="upload-overlay" *ngIf="!isUploadingImage">
+                    <i class="bi bi-camera-fill"></i>
+                    <span>Changer photo</span>
+                  </div>
+                  <div class="upload-overlay" *ngIf="isUploadingImage">
+                    <div class="spinner-border text-light" role="status">
+                      <span class="visually-hidden">Téléchargement...</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <small class="form-hint">Cliquez pour changer votre photo de profil</small>
+              
+              <button *ngIf="selectedFile && !isUploadingImage" 
+                      type="button"
+                      class="btn btn-sm btn-primary mt-3 px-4" 
+                      (click)="uploadProfileImage()">
+                <i class="bi bi-cloud-upload me-2"></i>
+                Confirmer la photo
+              </button>
+              
+              <div *ngIf="isUploadingImage" class="mt-3">
+                <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+                <span class="text-muted">Téléchargement en cours...</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="row g-4">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Nom complet <span class="text-danger">*</span></label>
+              <input type="text" class="form-control form-control-lg rounded-3" 
+                     formControlName="nomComplet"
+                     [class.is-invalid]="isFieldInvalid('nomComplet')"
+                     placeholder="Saisir le nom complet">
+              <div class="invalid-feedback" *ngIf="isFieldInvalid('nomComplet')">
+                Le nom complet est requis
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Email <span class="text-danger">*</span></label>
+              <input type="email" class="form-control form-control-lg rounded-3" 
+                     formControlName="email"
+                     [class.is-invalid]="athleteForm.get('email')?.invalid && athleteForm.get('email')?.touched"
+                     placeholder="exemple@domaine.com">
+              <div class="invalid-feedback" *ngIf="athleteForm.get('email')?.invalid && athleteForm.get('email')?.touched">
+                <span *ngIf="athleteForm.get('email')?.errors?.['required']">L'email est requis</span>
+                <span *ngIf="athleteForm.get('email')?.errors?.['email']">Format d'email invalide</span>
+              </div>
+              <div class="email-warning" *ngIf="athleteForm.get('email')?.value !== originalEmail && originalEmail">
+                <i class="bi bi-info-circle-fill"></i>
+                ⚠️ L'email va être modifié de "{{ originalEmail }}" vers "{{ athleteForm.get('email')?.value }}"
+              </div>
+              <small class="text-muted" *ngIf="athleteForm.get('email')?.value === originalEmail">
+                <i class="bi bi-check-circle-fill text-success"></i> Email inchangé
+              </small>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Spécialité <span class="text-danger">*</span></label>
+              <input type="text" class="form-control form-control-lg rounded-3" 
+                     formControlName="specialiteAthlete"
+                     [class.is-invalid]="isFieldInvalid('specialiteAthlete')"
+                     placeholder="Ex: Football, Natation, etc.">
+              <div class="invalid-feedback" *ngIf="isFieldInvalid('specialiteAthlete')">
+                La spécialité est requise
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Nouveau mot de passe (optionnel)</label>
+              <input type="password" class="form-control form-control-lg rounded-3" 
+                     formControlName="motDePass"
+                     [class.is-invalid]="isFieldInvalid('motDePass')"
+                     placeholder="Laisser vide pour ne pas changer">
+              <div class="invalid-feedback" *ngIf="isFieldInvalid('motDePass')">
+                Minimum 6 caractères
+              </div>
+            </div>
+
+            <div class="col-12">
+              <div class="readonly-info p-3 bg-light rounded-3">
+                <p class="mb-0">
+                  <strong>Code Athlète :</strong> 
+                  <span class="badge bg-info text-white ms-2">{{ athlete.codeAthlete }}</span>
+                  <small class="text-muted ms-2">(Non modifiable)</small>
+                </p>
+              </div>
+            </div>
+
+            <div class="col-12 text-end">
+              <button type="button" class="btn btn-lg rounded-pill px-4 me-2" 
+                      (click)="toggleEdit()"
+                      style="background: #e9ecef; color: #495057; border: none;">
+                <i class="bi bi-x-circle me-2"></i>Annuler
+              </button>
+              <button type="submit" class="btn btn-primary btn-lg rounded-pill px-5" 
+                      [disabled]="athleteForm.invalid || isSaving || isUploadingImage">
+                <span *ngIf="!isSaving"><i class="bi bi-check-circle me-2"></i>Enregistrer</span>
+                <span *ngIf="isSaving">
+                  <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                  Sauvegarde...
+                </span>
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- INFOS PRINCIPALES (mode vue) -->
+      <div class="p-4" *ngIf="!editMode">
+        <div class="row g-4 mb-4">
+          <div class="col-md-4">
+            <div class="stat-card-modern p-4">
+              <div class="d-flex align-items-center">
+                <div class="icon-circle bg-primary-soft me-3">
+                  <i class="bi bi-envelope fs-4"></i>
+                </div>
+                <div>
+                  <small class="text-muted text-uppercase">Email</small>
+                  <p class="mb-0 fw-semibold">{{ athlete.email }}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="col-md-4">
+            <div class="stat-card-modern p-4">
+              <div class="d-flex align-items-center">
+                <div class="icon-circle bg-info-soft me-3">
+                  <i class="bi bi-tag fs-4"></i>
+                </div>
+                <div>
+                  <small class="text-muted text-uppercase">Code Athlète</small>
+                  <p class="mb-0 fw-semibold">{{ athlete.codeAthlete }}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="col-md-4">
+            <div class="stat-card-modern p-4">
+              <div class="d-flex align-items-center">
+                <div class="icon-circle bg-success-soft me-3">
+                  <i class="bi bi-shield-lock fs-4"></i>
+                </div>
+                <div>
+                  <small class="text-muted text-uppercase">Accès système</small>
+                  <p class="mb-0 fw-semibold">Athlète</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- STATISTIQUES -->
+        <div class="row g-4 mb-4">
+          <div class="col-md-3 col-6">
+            <div class="metric-card p-4 text-center">
+              <div class="metric-icon mb-3">
+                <i class="bi bi-person-badge fs-2"></i>
+              </div>
+              <small class="text-muted">Rôle</small>
+              <h4 class="mb-0 fw-bold">Athlète</h4>
+            </div>
+          </div>
+          
+          <div class="col-md-3 col-6">
+            <div class="metric-card p-4 text-center">
+              <div class="metric-icon mb-3">
+                <i class="bi bi-star fs-2"></i>
+              </div>
+              <small class="text-muted">Spécialité</small>
+              <h4 class="mb-0 fw-bold">{{ athlete.specialiteAthlete }}</h4>
+            </div>
+          </div>
+          
+          <div class="col-md-3 col-6">
+            <div class="metric-card p-4 text-center">
+              <div class="metric-icon mb-3">
+                <i class="bi bi-check-circle fs-2"></i>
+              </div>
+              <small class="text-muted">État du compte</small>
+              <h4 class="mb-0">
+                <span class="badge rounded-pill py-2 px-3" 
+                      [ngClass]="athlete.active ? 'bg-success' : 'bg-danger'">
+                  <i class="bi bi-{{ athlete.active ? 'check' : 'x' }}-circle me-1"></i>
+                  {{ athlete.active ? 'Actif' : 'Inactif' }}
+                </span>
+              </h4>
+            </div>
+          </div>
+          
+          <div class="col-md-3 col-6">
+            <div class="metric-card p-4 text-center">
+              <div class="metric-icon mb-3">
+                <i class="bi bi-shield-check fs-2"></i>
+              </div>
+              <small class="text-muted">Vérification</small>
+              <h4 class="mb-0">
+                <span class="badge rounded-pill py-2 px-3" 
+                      [ngClass]="athlete.verifie ? 'bg-success' : 'bg-warning text-dark'">
+                  <i class="bi bi-{{ athlete.verifie ? 'check' : 'exclamation' }}-circle me-1"></i>
+                  {{ athlete.verifie ? 'Vérifié' : 'En attente' }}
+                </span>
+              </h4>
+            </div>
+          </div>
+
+          <div class="col-md-3 col-6" *ngIf="athlete.coachId && coach">
+            <div class="metric-card p-4 text-center">
+              <div class="metric-icon mb-3">
+                <i class="bi bi-person-badge fs-2"></i>
+              </div>
+              <small class="text-muted">Entraîneur assigné</small>
+              <h4 class="mb-0 fw-bold">{{ coach.nomComplet }}</h4>
+              <span class="badge bg-info-soft text-info mt-2">{{ coach.specialiteCoach }}</span>
+            </div>
+          </div>
+
+          <div class="col-md-3 col-6" *ngIf="athlete.coachId && !coach">
+            <div class="metric-card p-4 text-center">
+              <div class="metric-icon mb-3">
+                <i class="bi bi-person-badge fs-2"></i>
+              </div>
+              <small class="text-muted">Entraîneur assigné</small>
+              <div class="spinner-border spinner-border-sm text-primary mt-2" role="status">
+                <span class="visually-hidden">Chargement...</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-md-3 col-6" *ngIf="!athlete.coachId">
+            <div class="metric-card p-4 text-center">
+              <div class="metric-icon mb-3">
+                <i class="bi bi-person-badge fs-2"></i>
+              </div>
+              <small class="text-muted">Entraîneur assigné</small>
+              <h4 class="mb-0 fw-bold text-muted">Non assigné</h4>
+            </div>
+          </div>
+        </div>
+
+        <!-- PROFIL SPORTIF -->
+        <div class="sport-profile-section">
+          <div class="section-header">
+            <h3 class="section-title">
+              <i class="bi bi-trophy-fill me-2"></i>
+              Profil Sportif
+            </h3>
+            <span class="section-badge">{{ athlete.specialiteAthlete || 'Non spécifié' }}</span>
+          </div>
+          
+          <div class="sport-stats-grid">
+            <div class="sport-stat-card">
+              <div class="sport-stat-icon">🏅</div>
+              <div class="sport-stat-info">
+                <span class="sport-stat-value">{{ getSportLevel() }}</span>
+                <span class="sport-stat-label">Niveau</span>
+              </div>
+            </div>
+            
+            <div class="sport-stat-card">
+              <div class="sport-stat-icon">📊</div>
+              <div class="sport-stat-info">
+                <span class="sport-stat-value">{{ getTotalPerformances() }}</span>
+                <span class="sport-stat-label">Performances</span>
+              </div>
+            </div>
+            
+            <div class="sport-stat-card">
+              <div class="sport-stat-icon">📏</div>
+              <div class="sport-stat-info">
+                <span class="sport-stat-value">{{ getTotalMesures() }}</span>
+                <span class="sport-stat-label">Mesures</span>
+              </div>
+            </div>
+            
+            <div class="sport-stat-card">
+              <div class="sport-stat-icon">💪</div>
+              <div class="sport-stat-info">
+                <span class="sport-stat-value">{{ getLatestPerformanceLevel() }}</span>
+                <span class="sport-stat-label">Forme actuelle</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="sport-metrics" *ngIf="currentSportStats">
+            <h4>📈 Statistiques clés</h4>
+            <div class="metrics-grid">
+              <div class="metric-item" *ngFor="let metric of getSportMetrics()">
+                <span class="metric-label">{{ metric.label }}</span>
+                <span class="metric-value">
+                  {{ metric.value }}
+                  <span class="metric-unit" *ngIf="metric.unit && metric.value !== 'Disponible prochainement'">{{ metric.unit }}</span>
+                </span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="recent-performances" *ngIf="recentPerformances.length > 0">
+            <h4>⚡ Dernières performances</h4>
+            <div class="performance-timeline">
+              <div class="timeline-item" *ngFor="let perf of recentPerformances">
+                <div class="timeline-date">{{ formatDate(perf.date) }}</div>
+                <div class="timeline-content">
+                  <ng-container *ngIf="getPerformanceIndicators(perf).length > 0">
+                    <span class="performance-badge" *ngFor="let indicator of getPerformanceIndicators(perf)">
+                      {{ indicator.label }}: {{ indicator.value }} {{ indicator.unit }}
+                    </span>
+                  </ng-container>
+                  <span class="performance-badge text-muted" *ngIf="getPerformanceIndicators(perf).length === 0">
+                    Données en cours d'analyse
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="recent-measures" *ngIf="recentMesures.length > 0">
+            <h4>📊 Évolution physique</h4>
+            <div class="measures-evolution">
+              <div class="evolution-item">
+                <span class="evolution-label">IMC</span>
+                <span class="evolution-value">{{ getIMCEvolution() }}</span>
+              </div>
+              <div class="evolution-item">
+                <span class="evolution-label">Masse Grasse</span>
+                <span class="evolution-value">{{ getMGEvolution() }}</span>
+              </div>
+              <div class="evolution-item">
+                <span class="evolution-label">Valeur Athlète</span>
+                <span class="evolution-value">{{ getValeurAthleteEvolution() }}</span>
+              </div>
+            </div>
+          </div>
+          
+          <div *ngIf="recentPerformances.length === 0 && recentMesures.length === 0" class="no-sport-data">
+            <div class="text-center py-4">
+              <i class="bi bi-info-circle fs-1 text-muted"></i>
+              <p class="text-muted mt-2 mb-0">Aucune donnée sportive disponible pour le moment.</p>
+              <p class="text-muted small">Importez un fichier via l'IA pour générer des données.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

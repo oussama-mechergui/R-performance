@@ -1,0 +1,367 @@
+<!-- espace-athlete-for-staff.component.html -->
+<div class="athlete-space-container">
+  
+  <!-- Success Message Toast -->
+  <div class="toast-message success-toast" *ngIf="successMessage">
+    <i class="fas fa-check-circle"></i>
+    <span>{{ successMessage }}</span>
+    <button class="toast-close" (click)="successMessage = ''">&times;</button>
+  </div>
+
+  <!-- Error Message Toast -->
+  <div class="toast-message error-toast" *ngIf="errorMessage">
+    <i class="fas fa-exclamation-circle"></i>
+    <span>{{ errorMessage }}</span>
+    <button class="toast-close" (click)="errorMessage = ''">&times;</button>
+  </div>
+
+  <!-- Header -->
+  <div class="page-header">
+    <button class="btn-back" (click)="goBack()">
+      <i class="fas fa-arrow-left"></i>
+      Retour
+    </button>
+    <div class="athlete-info">
+      <img 
+        [src]="athleteImageUrl || getDefaultAvatar()"
+        [alt]="athleteName"
+        class="athlete-avatar"
+        onerror="this.src='assets/default-avatar.png'"
+      >
+      <div>
+        <h1>{{ athleteName }}</h1>
+        <p class="athlete-specialty">{{ athleteSpecialty || 'Sport non spécifié' }}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- View Tabs -->
+  <div class="view-tabs">
+    <button 
+      [class.active]="activeView === 'graphiques'"
+      (click)="setActiveView('graphiques')">
+      <i class="fas fa-chart-line"></i>
+      Graphiques Médicaux
+    </button>
+    <button 
+      [class.active]="activeView === 'conseils'"
+      (click)="setActiveView('conseils')">
+      <i class="fas fa-comment-dots"></i>
+      Gestion des Conseils
+    </button>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="isLoading" class="loading-state">
+    <div class="spinner"></div>
+    <p>Chargement des données...</p>
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="error && !isLoading" class="error-state">
+    <i class="fas fa-exclamation-triangle"></i>
+    <p>{{ error }}</p>
+    <button class="btn-retry" (click)="loadAthleteData()">Réessayer</button>
+  </div>
+
+  <!-- ===================== GRAPHIQUES VIEW ===================== -->
+  <div *ngIf="!isLoading && !error && activeView === 'graphiques'" class="graphiques-view">
+    
+    <!-- Period Filter -->
+    <div class="period-filter-container">
+      <div class="filter-section">
+        <label class="filter-label">⚡ Présélections :</label>
+        <div class="filter-buttons">
+          <button 
+            *ngFor="let option of periodOptions" 
+            class="filter-btn" 
+            [class.active]="selectedPreset === option.value && !isCustomRangeActive"
+            (click)="setPresetFilter(option.value)">
+            {{ option.label }}
+          </button>
+        </div>
+      </div>
+      
+      <div class="filter-divider"></div>
+      
+      <div class="filter-section">
+        <label class="filter-label">📅 Plage personnalisée :</label>
+        <div class="date-range-container">
+          <div class="date-input-group">
+            <span class="date-icon">📅</span>
+            <input 
+              type="date" 
+              class="date-input" 
+              [(ngModel)]="customStartDate"
+              (change)="applyCustomDateRange()"
+              placeholder="Date début">
+          </div>
+          <span class="date-separator">→</span>
+          <div class="date-input-group">
+            <span class="date-icon">📅</span>
+            <input 
+              type="date" 
+              class="date-input" 
+              [(ngModel)]="customEndDate"
+              (change)="applyCustomDateRange()"
+              placeholder="Date fin">
+          </div>
+          <button class="clear-date-btn" *ngIf="customStartDate || customEndDate" (click)="clearCustomDateRange()">
+            ✕ Effacer
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Date Range Info -->
+    <div class="date-range-info" *ngIf="customStartDate || customEndDate || selectedPreset !== 'all'">
+      <span class="info-badge">
+        📊 Période: {{ getDateRangeLabel() }}
+      </span>
+    </div>
+
+    <!-- Medical Charts Section -->
+    <div class="chart-section">
+      <div class="section-header" (click)="toggleMedicalCharts()">
+        <div class="section-title">
+          <span class="section-icon">🏥</span>
+          <h2>Graphiques Médicaux</h2>
+        </div>
+        <button class="toggle-btn">
+          {{ showMedicalCharts ? '▼' : '▶' }}
+        </button>
+      </div>
+      
+      <div class="charts-grid" *ngIf="showMedicalCharts">
+        <div class="chart-card" *ngIf="hasImcData">
+          <canvas id="imcChart"></canvas>
+        </div>
+        <div class="chart-card" *ngIf="hasMgData">
+          <canvas id="mgChart"></canvas>
+        </div>
+        <div class="chart-card" *ngIf="hasBlessureData">
+          <canvas id="blessureChart"></canvas>
+        </div>
+        <div class="chart-card" *ngIf="hasValeurAthleteData">
+          <canvas id="valeurAthleteChart"></canvas>
+        </div>
+      </div>
+      
+      <div class="no-charts-message" *ngIf="showMedicalCharts && !hasImcData && !hasMgData && !hasBlessureData && !hasValeurAthleteData">
+        <p>Aucune donnée médicale disponible pour la période sélectionnée</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== CONSEILS VIEW ===================== -->
+  <div *ngIf="!isLoading && !error && activeView === 'conseils'" class="conseils-view">
+    
+    <!-- Conseils Filter -->
+    <div class="period-filter-container conseils-filter">
+      <div class="filter-section">
+        <label class="filter-label">🎯 Filtrage des conseils :</label>
+      </div>
+      
+      <div class="filter-divider"></div>
+      
+      <div class="filter-section">
+        <label class="filter-label">⚡ Présélections :</label>
+        <div class="filter-buttons">
+          <button 
+            *ngFor="let option of periodOptions" 
+            class="filter-btn" 
+            [class.active]="conseilsFilterPreset === option.value && !conseilsFilterActive"
+            (click)="setConseilsPresetFilter(option.value)">
+            {{ option.label }}
+          </button>
+        </div>
+      </div>
+      
+      <div class="filter-divider"></div>
+      
+      <div class="filter-section">
+        <label class="filter-label">📅 Calendrier personnalisé :</label>
+        <div class="date-range-container">
+          <div class="date-input-group">
+            <span class="date-icon">📅</span>
+            <input 
+              type="date" 
+              class="date-input" 
+              [(ngModel)]="conseilsStartDate"
+              (change)="applyConseilsCustomDateRange()"
+              placeholder="Date début">
+          </div>
+          <span class="date-separator">→</span>
+          <div class="date-input-group">
+            <span class="date-icon">📅</span>
+            <input 
+              type="date" 
+              class="date-input" 
+              [(ngModel)]="conseilsEndDate"
+              (change)="applyConseilsCustomDateRange()"
+              placeholder="Date fin">
+          </div>
+          <button class="clear-date-btn" *ngIf="conseilsStartDate || conseilsEndDate" (click)="clearConseilsDateRange()">
+            ✕ Effacer
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Conseils Date Range Info -->
+    <div class="date-range-info" *ngIf="conseilsStartDate || conseilsEndDate || conseilsFilterPreset !== 'all'">
+      <span class="info-badge">
+        📅 Période active: {{ getConseilsDateRangeLabel() }}
+      </span>
+    </div>
+
+    <!-- Add Conseil Button -->
+    <div class="conseils-header">
+      <button class="btn-add" (click)="openAddConseilForm()">
+        <i class="fas fa-plus"></i>
+        Ajouter un conseil
+      </button>
+    </div>
+
+    <!-- Conseils List -->
+    <div *ngIf="filteredConseils.length === 0" class="empty-state">
+      <i class="fas fa-comment-slash"></i>
+      <p>Aucun conseil disponible pour la période sélectionnée</p>
+      <p *ngIf="conseils.length > 0">Il y a {{ conseils.length }} conseil(s) hors de cette période.</p>
+    </div>
+    
+    <div class="conseils-list" *ngIf="filteredConseils.length > 0">
+      <div *ngFor="let conseil of filteredConseils" class="conseil-card" [ngClass]="getPriorityClass(conseil.list[2])">
+        <div class="conseil-priority">
+          <span [class]="'priority-badge ' + getPriorityClass(conseil.list[2])">
+            {{ conseil.list[2] || 'Moyenne' }}
+          </span>
+        </div>
+        <div class="conseil-content">
+          <div class="conseil-categorie">
+            {{ conseil.list[0] || 'Général' }}
+          </div>
+          <div class="conseil-text">
+            {{ conseil.list[1] }}
+          </div>
+          <div class="conseil-date">
+            <i class="far fa-calendar-alt"></i>
+            {{ formatDate(conseil.dateConseil) || 'Date non spécifiée' }}
+          </div>
+        </div>
+        <div class="conseil-actions">
+          <button class="btn-edit" (click)="openEditConseilForm(conseil)">
+            <i class="fas fa-edit"></i>
+            Modifier
+          </button>
+          <button class="btn-delete" (click)="openDeleteConfirm(conseil, $event)">
+            <i class="fas fa-trash-alt"></i>
+            Supprimer
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add/Edit Conseils Modal -->
+    <div class="modal-overlay" *ngIf="showConseilModal" (click)="closeConseilModal()">
+      <div class="modal-content" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>{{ editingConseil ? 'Modifier le conseil' : 'Ajouter un conseil' }}</h3>
+          <button class="modal-close" (click)="closeConseilModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label>Catégorie *</label>
+            <input 
+              type="text" 
+              [(ngModel)]="conseilFormData.categorie"
+              class="form-control"
+              [class.is-invalid]="conseilFormErrors.categorie"
+              placeholder="Ex: Nutrition, Entraînement, Récupération..."
+            >
+            <div class="invalid-feedback" *ngIf="conseilFormErrors.categorie">
+              La catégorie est requise
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Conseil *</label>
+            <textarea 
+              [(ngModel)]="conseilFormData.conseil"
+              class="form-control"
+              [class.is-invalid]="conseilFormErrors.conseil"
+              rows="3"
+              placeholder="Description du conseil..."
+            ></textarea>
+            <div class="invalid-feedback" *ngIf="conseilFormErrors.conseil">
+              Le conseil est requis
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Priorité *</label>
+            <select [(ngModel)]="conseilFormData.priorite" class="form-control">
+              <option value="Basse">Basse</option>
+              <option value="Moyenne">Moyenne</option>
+              <option value="Haute">Haute</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Date du conseil *</label>
+            <input 
+              type="date" 
+              [(ngModel)]="conseilFormData.dateConseil"
+              class="form-control"
+              [class.is-invalid]="conseilFormErrors.dateConseil"
+            >
+            <div class="invalid-feedback" *ngIf="conseilFormErrors.dateConseil">
+              La date est requise
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-cancel" (click)="closeConseilModal()">Annuler</button>
+          <button class="btn-save" (click)="saveConseil()">Enregistrer</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modern Delete Confirmation Modal -->
+    <div class="confirm-modal-overlay" *ngIf="showDeleteConfirm" (click)="cancelDelete()">
+      <div class="confirm-modal" (click)="$event.stopPropagation()">
+        <div class="confirm-modal-header">
+          <div class="confirm-modal-icon">
+            <i class="fas fa-trash-alt"></i>
+          </div>
+          <h3>Supprimer ce conseil ?</h3>
+          <p>Cette action est irréversible. Le conseil sera définitivement supprimé.</p>
+        </div>
+        
+        <div class="conseil-info-preview" *ngIf="conseilToDelete" [ngClass]="getPriorityClass(conseilToDelete.list[2])">
+          <div class="preview-priority">
+            <span [class]="'priority-badge ' + getPriorityClass(conseilToDelete.list[2])">
+              {{ conseilToDelete.list[2] || 'Moyenne' }}
+            </span>
+          </div>
+          <div class="preview-details">
+            <div class="preview-categorie">{{ conseilToDelete.list[0] || 'Général' }}</div>
+            <div class="preview-conseil">{{ (conseilToDelete.list[1] | slice:0:100) }}{{ (conseilToDelete.list[1] && conseilToDelete.list[1].length > 100) ? '...' : '' }}</div>
+            <div class="preview-date">
+              <i class="far fa-calendar-alt"></i>
+              {{ formatDate(conseilToDelete.dateConseil) }}
+            </div>
+          </div>
+        </div>
+        
+        <div class="confirm-modal-actions">
+          <button class="btn-confirm-cancel" (click)="cancelDelete()">
+            <i class="fas fa-times"></i>
+            Annuler
+          </button>
+          <button class="btn-confirm-delete" (click)="confirmDelete()" [disabled]="deleting">
+            <i class="fas" [class.fa-trash-alt]="!deleting" [class.fa-spinner]="deleting" [class.fa-pulse]="deleting"></i>
+            {{ deleting ? 'Suppression...' : 'Supprimer' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
